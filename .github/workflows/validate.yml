@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   validate:
-    name: Typecheck and API build
+    name: Typecheck and web/API builds
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -22,3 +22,5 @@ jobs:
         run: pnpm run validate:types
       - name: Build API
         run: pnpm run build:api
+      - name: Build web
+        run: pnpm run build:web

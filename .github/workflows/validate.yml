@@ -1,3 +1,4 @@
+
 name: Workspace Validation
 on:
   push:
@@ -51,3 +52,39 @@ jobs:
           cd apps/mobile/android
           bash ./gradlew --no-daemon :app:assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
+  ios-native-build:
+    name: Compile iOS Simulator build
+    needs: validate
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          install: false
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify Xcode toolchain
+        run: |
+          xcodebuild -version
+          XCODE_VERSION="$(xcodebuild -version | awk '/^Xcode / { print $2; exit }')"
+          XCODE_MAJOR="${XCODE_VERSION%%.*}"
+          XCODE_MINOR="${XCODE_VERSION#*.}"
+          XCODE_MINOR="${XCODE_MINOR%%.*}"
+          if [ "$XCODE_MAJOR" -lt 26 ] || { [ "$XCODE_MAJOR" -eq 26 ] && [ "$XCODE_MINOR" -lt 4 ]; }; then
+            echo "Expo SDK 58 requires Xcode 26.4 or newer; found $XCODE_VERSION." >&2
+            exit 1
+          fi
+          xcrun --sdk iphonesimulator --show-sdk-version
+      - name: Compile iOS Simulator app
+        run: |
+          mkdir -p "$RUNNER_TEMP/buildtrace-ios"
+          pnpm --filter @buildtrace/mobile exec expo run:ios \
+            --device generic \
+            --no-bundler \
+            --output "$RUNNER_TEMP/buildtrace-ios"
+          IOS_APP_PATH="$(find "$RUNNER_TEMP/buildtrace-ios" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$IOS_APP_PATH"
+          test -s "$IOS_APP_PATH/Info.plist"

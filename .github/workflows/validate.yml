@@ -11,9 +11,9 @@ permissions:
   contents: read
 jobs:
   validate:
-    name: Typecheck and web/API builds
+    name: Typecheck and web/API/mobile builds
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -29,3 +29,5 @@ jobs:
         run: pnpm run build:api
       - name: Build web
         run: pnpm run build:web
+      - name: Build Android and iOS JavaScript bundles
+        run: pnpm run build:mobile

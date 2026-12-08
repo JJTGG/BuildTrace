@@ -13,7 +13,7 @@ jobs:
   validate:
     name: Typecheck and web/API/mobile builds
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -31,3 +31,8 @@ jobs:
         run: pnpm run build:web
       - name: Build Android and iOS JavaScript bundles
         run: pnpm run build:mobile
+      - name: Generate Android and iOS native projects
+        run: |
+          pnpm --filter @buildtrace/mobile exec expo prebuild --platform all --no-install --clean
+          test -f apps/mobile/android/gradlew
+          test -f apps/mobile/ios/Podfile

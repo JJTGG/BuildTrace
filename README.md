@@ -5,7 +5,7 @@
 
 BuildTrace is an open-source, offline-first project memory and continuity platform for developers. It helps builders preserve project history, experiments, decisions, blockers, evidence and resume context so work can be understood and continued after interruptions.
 
-> **Project status:** Pre-implementation. Phase 0 product and technical validation is the next milestone. BuildTrace is not yet a usable application.
+> **Project status:** Pre-implementation. Phase 0 product and technical validation is the current milestone. BuildTrace is not yet a usable application.
 
 ## The problem
 
@@ -46,11 +46,13 @@ The project direction is:
 - No advertisements.
 - No sale of user data.
 - No feature or permission advantage for donors.
-- Voluntary donations may support development and the official hosted service.
+- Voluntary donations may support development, hosting and infrastructure.
 - Core workflows must not depend on paid AI APIs.
 - Self-hosting and portable data must remain viable.
 
 The official hosted service is intended to be free to use, subject to honest capacity and funding limits. Self-hosters choose and pay for their own infrastructure.
+
+Donations are intended to sustain the project, including hosting, infrastructure, backups, security, maintenance, development and capacity expansion. They do not purchase additional product features or privileges.
 
 ## Technical direction
 
@@ -68,7 +70,17 @@ The following are candidates, not final implementation commitments. Phase 0 must
 | Synchronization | Shared, durable offline outbox with idempotency and explicit conflict handling |
 | Workspace | pnpm workspaces |
 
-The hosting direction is Render for temporary staging and previews, with NEXVARIN as the intended long-term production platform after it passes a separate infrastructure acceptance check. This is a deployment target, not a claim that NEXVARIN is production-ready today.
+## Hosting and infrastructure direction
+
+Vercel is the initial hosting platform for BuildTrace. The project will begin on the Hobby plan, subject to its applicable terms and usage limits.
+
+Voluntary donations may fund an upgrade to Vercel Pro when usage, capacity or operational requirements justify it. The upgrade should be planned around actual project needs rather than waiting for hosting limitations to interrupt service.
+
+Hosting expenditure and available funding must be monitored responsibly. Infrastructure decisions should preserve the project's free-to-use model and must not introduce subscriptions, paid feature tiers or donor-exclusive advantages.
+
+NEXVARIN remains the intended long-term production infrastructure platform. Migration to NEXVARIN will only happen after it passes a separate infrastructure acceptance check. It is not being treated as production-ready today.
+
+The application architecture and data must remain portable so that BuildTrace is not permanently dependent on Vercel or any single hosting provider.
 
 ## Development status
 

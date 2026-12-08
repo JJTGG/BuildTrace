@@ -87,16 +87,43 @@ Phase 0 is the first six development days in the current 70–90 day delivery wi
 
 ## 7. Deployment and infrastructure
 
-- [ ] Prove the web and API can be packaged as portable Node.js/Docker services.
-- [ ] Verify the proposed Render staging path without placing real user data in preview environments.
-- [ ] Keep database and object storage configuration independent of the application host.
+Vercel is the initial hosting platform for BuildTrace. The project is intended to begin on the Hobby plan, subject to applicable terms and usage limits. Voluntary donations may fund an upgrade to Pro when usage, capacity or operational requirements justify it.
+
+### Deployment validation
+
+- [ ] Prove the web and API can be deployed using the selected Vercel-compatible runtime and deployment configuration.
+- [ ] Verify API runtime compatibility, including request duration, background processing requirements and any limitations affecting planned workloads.
+- [ ] Verify database connection pooling and connection limits under the intended deployment model.
+- [ ] Keep database and object storage configuration independent of the application host wherever feasible.
 - [ ] Document environment variables, secret handling, health checks and migration order.
-- [ ] Record the NEXVARIN production-host requirements separately; do not assume unfinished NEXVARIN capabilities exist.
-- [ ] Define the acceptance tests required before production can move to NEXVARIN.
+- [ ] Verify preview, staging and production environments are separated and do not unintentionally share real user data.
+- [ ] Confirm the application can be built and deployed reproducibly from a clean checkout.
+- [ ] Document deployment limits and any Vercel-specific dependencies that could affect portability.
 
-NEXVARIN is the intended long-term production target. Render is the temporary staging/preview host. Production cutover is gated on demonstrated infrastructure readiness.
+### Hosting sustainability and cost controls
 
-**Evidence to retain:** reproducible container build, staging deployment result, environment configuration and an explicit list of any unproven NEXVARIN requirements.
+- [ ] Document the applicable hosting plan limits and the usage signals that could require an upgrade.
+- [ ] Establish usage monitoring and spending alerts or limits where available.
+- [ ] Define when donation-funded capacity upgrades should be approved.
+- [ ] Maintain transparent records of donations and infrastructure expenditure.
+- [ ] Ensure hosting expenditure does not introduce subscriptions, paid feature tiers or donor-exclusive advantages.
+- [ ] Preserve a practical migration path to another host if costs, limits or operational requirements make it necessary.
+
+Donations are intended to sustain the free hosted service and project infrastructure, including hosting, database and storage costs, backups, security, maintenance, development infrastructure and capacity expansion. Upgrade decisions should be proactive and based on actual requirements rather than waiting for a service interruption.
+
+### NEXVARIN production transition
+
+NEXVARIN remains the intended long-term production infrastructure platform. It is not currently treated as production-ready.
+
+- [ ] Record the infrastructure requirements BuildTrace needs from NEXVARIN.
+- [ ] Verify deployment, networking, persistence, backups, monitoring and recovery capabilities independently.
+- [ ] Test migration and rollback procedures before any production cutover.
+- [ ] Define operational acceptance criteria and retain evidence for each requirement.
+- [ ] Confirm that the application and its data can be migrated without depending on Vercel-specific behaviour.
+
+Production migration to NEXVARIN is gated on a separate infrastructure acceptance check. Until that check passes, Vercel remains the initial hosting direction.
+
+**Evidence to retain:** reproducible deployment results, runtime compatibility findings, environment configuration, usage/cost controls, portability findings and an explicit list of any unproven NEXVARIN requirements.
 
 ## 8. Licensing and dependency review
 
@@ -119,7 +146,8 @@ Phase 0 is complete only when:
 - [ ] Local persistence and the basic offline synchronization spike pass the agreed data-integrity tests.
 - [ ] Android and iOS build/test paths are understood.
 - [ ] Database and migration assumptions have been tested.
-- [ ] Hosting and infrastructure requirements are documented without treating NEXVARIN as production-ready prematurely.
+- [ ] Hosting, deployment, sustainability and portability requirements are documented and validated.
+- [ ] NEXVARIN's production readiness remains subject to its separate infrastructure acceptance check.
 - [ ] Licensing and dependency risks have been reviewed.
 - [ ] All material blockers have an explicit resolution or a revised plan.
 

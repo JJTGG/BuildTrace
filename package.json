@@ -13,6 +13,7 @@
     "typecheck:contracts": "pnpm --filter @buildtrace/contracts typecheck",
     "build:api": "pnpm run build:contracts && pnpm --filter @buildtrace/api build",
     "build:web": "pnpm --filter @buildtrace/web build",
+    "build:mobile": "pnpm --filter @buildtrace/mobile build",
     "typecheck:api": "pnpm run build:contracts && pnpm --filter @buildtrace/api typecheck",
     "typecheck:web": "pnpm --filter @buildtrace/web typecheck",
     "typecheck:mobile": "pnpm --filter @buildtrace/mobile typecheck",

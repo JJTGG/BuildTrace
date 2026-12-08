@@ -1,4 +1,3 @@
-
 name: Workspace Validation
 on:
   push:
@@ -44,7 +43,9 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.1.12297006 cmake;3.30.5'
+          packages: 'platform-tools build-tools;37.0.0 ndk;27.1.12297006 cmake;3.30.5'
+      - name: Install Android API 37 platform
+        run: sdkmanager --channel=3 "platforms;android-37.0"
       - name: Compile Android debug APK
         run: |
           cd apps/mobile/android

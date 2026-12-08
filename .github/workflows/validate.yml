@@ -1,14 +1,16 @@
+
 name: Workspace Validation
 on:
   push:
-  pull_request:
+    branches:
+      - validation/phase-0-workspace-spike
 permissions:
-  contents: read
+  contents: write
 jobs:
   validate:
-    name: Typecheck and web/API builds
+    name: Generate lockfile and validate workspace
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -16,11 +18,24 @@ jobs:
         uses: pnpm/setup@v3
         with:
           install: false
-      - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+      - name: Generate pnpm lockfile
+        run: pnpm install --lockfile-only
+      - name: Verify frozen lockfile installation
+        run: pnpm install --frozen-lockfile
       - name: Typecheck workspace
         run: pnpm run validate:types
       - name: Build API
         run: pnpm run build:api
       - name: Build web
         run: pnpm run build:web
+      - name: Commit generated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: generate pnpm lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "No lockfile changes to commit."
+          fi

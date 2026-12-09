@@ -1,0 +1,188 @@
+name: Update React Native Lockfile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buildtrace-react-native-lockfile-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update React Native dependency files
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Check out validation branch
+        uses: actions/checkout@v7
+        with:
+          ref: validation/phase-0-workspace-spike
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          install: false
+          runtime: node@26.13.1
+
+      - name: Verify toolchain and starting dependency state
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test "$(pnpm --version)" = "12.22.0"
+
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "The validation branch checkout is not clean." >&2
+            git status --short >&2
+            exit 1
+          fi
+
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const packageJson = JSON.parse(
+            fs.readFileSync("apps/mobile/package.json", "utf8")
+          );
+
+          const expected = {
+            expo: "~58.0.0",
+            react: "19.3.0",
+            "react-native": "0.88.0"
+          };
+
+          for (const [name, version] of Object.entries(expected)) {
+            const actual = packageJson.dependencies?.[name];
+
+            if (actual !== version) {
+              throw new Error(
+                `Expected ${name}@${version}; found ${actual ?? "missing"}.`
+              );
+            }
+          }
+          NODE
+
+      - name: Upgrade React Native to 0.88.2
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const packagePath = "apps/mobile/package.json";
+          const packageJson = JSON.parse(
+            fs.readFileSync(packagePath, "utf8")
+          );
+
+          packageJson.dependencies["react-native"] = "0.88.2";
+
+          fs.writeFileSync(
+            packagePath,
+            `${JSON.stringify(packageJson, null, 2)}\n`
+          );
+          NODE
+
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+
+      - name: Verify regenerated lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          pnpm install --lockfile-only --ignore-scripts --frozen-lockfile
+
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const packageJson = JSON.parse(
+            fs.readFileSync("apps/mobile/package.json", "utf8")
+          );
+
+          if (packageJson.dependencies["react-native"] !== "0.88.2") {
+            throw new Error("React Native package version was not updated.");
+          }
+
+          const lockfile = fs.readFileSync("pnpm-lock.yaml", "utf8");
+          const mobileHeader = "  apps/mobile:\n";
+          const mobileStart = lockfile.indexOf(mobileHeader);
+
+          if (mobileStart === -1) {
+            throw new Error("The apps/mobile lockfile importer is missing.");
+          }
+
+          const mobileContent = lockfile.slice(
+            mobileStart + mobileHeader.length
+          );
+
+          const nextImporter = mobileContent.search(/\n  [^\s][^\n]*:\n/);
+          const mobileImporter = nextImporter === -1
+            ? mobileContent
+            : mobileContent.slice(0, nextImporter);
+
+          const nativeEntry = mobileImporter.match(
+            /^      react-native:\n((?:        [^\n]*\n)+)/m
+          );
+
+          if (!nativeEntry) {
+            throw new Error("React Native importer entry is missing.");
+          }
+
+          if (!/^        specifier: 0\.88\.2$/m.test(nativeEntry[1])) {
+            throw new Error("React Native lockfile specifier is incorrect.");
+          }
+
+          if (!/^        version: 0\.88\.2\(/m.test(nativeEntry[1])) {
+            throw new Error("React Native resolved lockfile version is incorrect.");
+          }
+
+          console.log("React Native 0.88.2 lockfile entry verified.");
+          NODE
+
+          git diff --check
+
+          expected_files="$(printf '%s\n' \
+            "apps/mobile/package.json" \
+            "pnpm-lock.yaml" | sort)"
+
+          actual_files="$(git diff --name-only | sort)"
+
+          if [[ "$actual_files" != "$expected_files" ]]; then
+            echo "Unexpected files changed during dependency update." >&2
+            git status --short >&2
+            exit 1
+          fi
+
+          git diff --stat
+
+      - name: Commit and push dependency update
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- apps/mobile/package.json pnpm-lock.yaml
+
+          git commit \
+            -m "chore(mobile): align React Native with Expo SDK 58" \
+            -m "Upgrade React Native from 0.88.0 to 0.88.2.
+
+          Regenerate the workspace lockfile with pnpm 12.22.0
+          and verify that a frozen lockfile installation succeeds."
+
+          git push origin HEAD:refs/heads/validation/phase-0-workspace-spike
+
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "Working tree is not clean after the dependency commit." >&2
+            git status --short >&2
+            exit 1
+          fi

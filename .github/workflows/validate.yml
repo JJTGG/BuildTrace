@@ -1,5 +1,5 @@
-
 name: Workspace Validation
+
 on:
   push:
     branches:
@@ -7,11 +7,15 @@ on:
   pull_request:
     branches:
       - validation/phase-0-workspace-spike
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   validate:
     name: Typecheck and web/API/mobile builds
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/validation/phase-0-workspace-spike'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -65,8 +69,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+
   android-runtime-smoke:
     name: Install and launch Android app in emulator
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/validation/phase-0-workspace-spike'
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -102,8 +108,10 @@ jobs:
           path: ${{ runner.temp }}/buildtrace-android-runtime/*
           if-no-files-found: warn
           retention-days: 1
+
   ios-native-build:
     name: Compile and launch iOS Simulator Release app
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/validation/phase-0-workspace-spike'
     needs: validate
     runs-on: macos-26-intel
     timeout-minutes: 90

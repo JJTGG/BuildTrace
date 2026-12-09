@@ -1,3 +1,4 @@
+
 name: Workspace Validation
 on:
   push:
@@ -128,17 +129,64 @@ jobs:
           fi
           xcrun --sdk iphonesimulator --show-sdk-version
       - name: Compile standalone iOS Simulator Release app
+        shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/buildtrace-ios"
-          pnpm --filter @buildtrace/mobile exec expo run:ios \
-            --configuration Release \
-            --device generic \
-            --no-bundler \
-            --output "$RUNNER_TEMP/buildtrace-ios"
-          IOS_APP_PATH="$(find "$RUNNER_TEMP/buildtrace-ios" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          set -euo pipefail
+          IOS_BUILD_OUTPUT="$RUNNER_TEMP/buildtrace-ios"
+          mkdir -p "$IOS_BUILD_OUTPUT"
+
+          for attempt in 1 2 3; do
+            rm -rf "$IOS_BUILD_OUTPUT"
+            mkdir -p "$IOS_BUILD_OUTPUT"
+            BUILD_LOG="$RUNNER_TEMP/buildtrace-ios-build-attempt-$attempt.log"
+            rm -f apps/mobile/.expo/xcodebuild.log
+
+            echo "iOS Release build attempt $attempt of 3."
+            set +e
+            pnpm --filter @buildtrace/mobile exec expo run:ios \
+              --configuration Release \
+              --device generic \
+              --no-bundler \
+              --output "$IOS_BUILD_OUTPUT" 2>&1 | tee "$BUILD_LOG"
+            BUILD_STATUS=${PIPESTATUS[0]}
+            set -e
+
+            if [ "$BUILD_STATUS" -eq 0 ]; then
+              break
+            fi
+
+            if [ -f apps/mobile/.expo/xcodebuild.log ]; then
+              cat apps/mobile/.expo/xcodebuild.log >> "$BUILD_LOG"
+            fi
+
+            if ! grep -Fq "scan-modules timed out after 5000 ms" "$BUILD_LOG"; then
+              echo "iOS build failed for a reason other than the known Expo Modules scanner timeout." >&2
+              exit "$BUILD_STATUS"
+            fi
+
+            if [ "$attempt" -eq 3 ]; then
+              echo "Expo Modules scanner timed out on all three build attempts." >&2
+              exit "$BUILD_STATUS"
+            fi
+
+            echo "Detected the transient Expo Modules scanner timeout. Retrying the native build."
+            sleep $((attempt * 10))
+          done
+
+          IOS_APP_PATH="$(find "$IOS_BUILD_OUTPUT" -maxdepth 1 -type d -name '*.app' -print -quit)"
           test -n "$IOS_APP_PATH"
           test -s "$IOS_APP_PATH/Info.plist"
           test -s "$IOS_APP_PATH/main.jsbundle"
+      - name: Upload iOS native build logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: buildtrace-ios-native-build-logs
+          path: |
+            ${{ runner.temp }}/buildtrace-ios-build-attempt-*.log
+            apps/mobile/.expo/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 1
       - name: Boot, install, launch, and inspect iOS app in Simulator
         shell: bash
         run: |
@@ -146,6 +194,7 @@ jobs:
 
           DIAGNOSTICS_DIR="$RUNNER_TEMP/buildtrace-ios-diagnostics"
           mkdir -p "$DIAGNOSTICS_DIR"
+
           DEVICE_ID=""
           IOS_EXECUTABLE=""
           IOS_BUNDLE_ID=""
@@ -153,18 +202,28 @@ jobs:
           capture_diagnostics() {
             local exit_code=$?
             trap - EXIT
+
             if [[ -n "$DEVICE_ID" ]]; then
               xcrun simctl io "$DEVICE_ID" screenshot "$DIAGNOSTICS_DIR/simulator.png" >/dev/null 2>&1 || true
               xcrun simctl spawn "$DEVICE_ID" launchctl list > "$DIAGNOSTICS_DIR/launchctl-list.txt" 2>&1 || true
-              if [[ -n "$IOS_EXECUTABLE" ]]; then
-                xcrun simctl spawn "$DEVICE_ID" log show --last 5m --style compact --predicate "process == \"$IOS_EXECUTABLE\"" > "$DIAGNOSTICS_DIR/app-log.txt" 2>&1 || true
-              fi
+
+              PREDICATE="(process == \"SpringBoard\" OR process == \"runningboardd\" OR process == \"launchd_sim\" OR process == \"$IOS_EXECUTABLE\") AND (messageType == error OR messageType == fault)"
+              xcrun simctl spawn "$DEVICE_ID" log show --last 10m --style compact --predicate "$PREDICATE" > "$DIAGNOSTICS_DIR/simulator-errors.log" 2>&1 || true
             fi
+
+            find "$HOME/Library/Logs/DiagnosticReports" \
+              -maxdepth 1 \
+              -type f \
+              \( -iname '*BuildTraceValidation*' -o -iname '*buildtrace-validation*' \) \
+              -mmin -30 \
+              -exec cp -p {} "$DIAGNOSTICS_DIR/" \; 2>/dev/null || true
+
             exit "$exit_code"
           }
           trap capture_diagnostics EXIT
 
           DEVICE_LINE="$(xcrun simctl list devices available | awk '/iPhone/ && ($0 ~ /\(Booted\)/ || $0 ~ /\(Shutdown\)/) { print; exit }')"
+
           if [[ -z "$DEVICE_LINE" ]]; then
             echo "No available iPhone Simulator device was found." >&2
             xcrun simctl list devices available
@@ -172,21 +231,26 @@ jobs:
           fi
 
           DEVICE_ID="$(printf '%s\n' "$DEVICE_LINE" | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')"
+
           if [[ "${#DEVICE_ID}" -ne 36 ]]; then
             echo "Could not extract an iPhone Simulator device ID from: $DEVICE_LINE" >&2
             exit 1
           fi
+
           echo "IOS_SIMULATOR_DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
 
           if [[ "$DEVICE_LINE" != *"(Booted)"* ]]; then
             xcrun simctl boot "$DEVICE_ID"
           fi
+
           xcrun simctl bootstatus "$DEVICE_ID" -b
 
           IOS_APP_PATH="$(find "$RUNNER_TEMP/buildtrace-ios" -maxdepth 1 -type d -name '*.app' -print -quit)"
           IOS_INFO_PLIST="$IOS_APP_PATH/Info.plist"
+
           IOS_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$IOS_INFO_PLIST")"
           IOS_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$IOS_INFO_PLIST")"
+
           test -n "$IOS_BUNDLE_ID"
           test -n "$IOS_EXECUTABLE"
 
@@ -197,24 +261,30 @@ jobs:
           printf '%s\n' "$LAUNCH_OUTPUT" | tee "$DIAGNOSTICS_DIR/launch-output.txt"
 
           IOS_APP_PID="$(printf '%s\n' "$LAUNCH_OUTPUT" | sed -nE 's/.*: ([0-9]+)$/\1/p' | tail -n 1)"
+
           if ! [[ "$IOS_APP_PID" =~ ^[0-9]+$ ]]; then
             echo "Simulator did not return a valid application process ID." >&2
             exit 1
           fi
 
           PROCESS_LINE=""
+
           for attempt in $(seq 1 30); do
             PROCESS_LIST="$(xcrun simctl spawn "$DEVICE_ID" launchctl list 2>/dev/null || true)"
             printf '%s\n' "$PROCESS_LIST" > "$DIAGNOSTICS_DIR/launchctl-list.txt"
-            PROCESS_LINE="$(printf '%s\n' "$PROCESS_LIST" | grep -F "$IOS_BUNDLE_ID" | head -n 1 || true)"
+
+            PROCESS_LINE="$(printf '%s\n' "$PROCESS_LIST" | grep -F "UIKitApplication:$IOS_BUNDLE_ID[" || true)"
+
             if [[ -n "$PROCESS_LINE" ]]; then
               break
             fi
+
             sleep 1
           done
 
           if [[ -z "$PROCESS_LINE" ]]; then
-            echo "No Simulator process entry matched bundle ID $IOS_BUNDLE_ID." >&2
+            echo "The iOS app did not remain running in the Simulator after launch." >&2
+            echo "Simulator process list:" >&2
             cat "$DIAGNOSTICS_DIR/launchctl-list.txt" >&2 || true
             exit 1
           fi
@@ -223,7 +293,8 @@ jobs:
 
           PROCESS_LIST="$(xcrun simctl spawn "$DEVICE_ID" launchctl list)"
           printf '%s\n' "$PROCESS_LIST" > "$DIAGNOSTICS_DIR/launchctl-list.txt"
-          if ! printf '%s\n' "$PROCESS_LIST" | grep -Fq "$IOS_BUNDLE_ID"; then
+
+          if ! printf '%s\n' "$PROCESS_LIST" | grep -Fq "UIKitApplication:$IOS_BUNDLE_ID["; then
             echo "The iOS app process did not remain registered after launch." >&2
             exit 1
           fi
@@ -248,22 +319,31 @@ jobs:
               .compactMap { $0.topCandidates(1).first?.string }
               .joined(separator: "\n")
 
+          let normalizedText = recognizedText
+              .lowercased()
+              .replacingOccurrences(
+                  of: "\\s+",
+                  with: " ",
+                  options: .regularExpression
+              )
+
           print("Recognized Simulator screen text:")
           print(recognizedText)
 
-          guard recognizedText.localizedCaseInsensitiveContains("BuildTrace") else {
-              fputs("BuildTrace was not visible in the iOS Simulator screenshot.\n", stderr)
+          guard normalizedText.contains("buildtrace") &&
+                normalizedText.contains("phase 0 native workspace compatibility validation") else {
+              fputs("The expected BuildTrace application screen was not visible.\n", stderr)
               exit(EXIT_FAILURE)
           }
 
-          print("Visible BuildTrace UI confirmed.")
+          print("Visible BuildTrace application screen confirmed.")
           SWIFT
 
           swift "$RUNNER_TEMP/verify-ios-screenshot.swift" "$IOS_SCREENSHOT"
           sips -g pixelWidth -g pixelHeight "$IOS_SCREENSHOT"
 
-          echo "iOS app process confirmed: $IOS_BUNDLE_ID (PID: $IOS_APP_PID)"
-          echo "Visible BuildTrace UI confirmed in the Simulator screenshot."
+          echo "iOS application remained registered in Simulator: $IOS_BUNDLE_ID (launch PID: $IOS_APP_PID)"
+          echo "Visible BuildTrace application screen confirmed."
       - name: Upload iOS Simulator diagnostics
         if: always()
         uses: actions/upload-artifact@v7

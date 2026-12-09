@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-APK_PATH="$RUNNER_TEMP/buildtrace-android/app-debug.apk"
+APK_PATH="$RUNNER_TEMP/buildtrace-android/app-release.apk"
 DIAGNOSTICS_DIR="$RUNNER_TEMP/buildtrace-android-runtime"
 UI_XML_PATH="$DIAGNOSTICS_DIR/window.xml"
 SCREENSHOT_PATH="$DIAGNOSTICS_DIR/simulator.png"
@@ -13,13 +13,14 @@ mkdir -p "$DIAGNOSTICS_DIR"
 capture_diagnostics() {
   local exit_code=$?
   trap - EXIT
+
   if [[ "$exit_code" -ne 0 ]]; then
     adb logcat -d -t 1500 > "$LOGCAT_PATH" 2>&1 || true
     adb exec-out screencap -p > "$SCREENSHOT_PATH" 2>/dev/null || true
-    if [[ -f /sdcard/buildtrace-window.xml ]]; then
+    adb shell test -f /sdcard/buildtrace-window.xml &&
       adb pull /sdcard/buildtrace-window.xml "$UI_XML_PATH" >/dev/null 2>&1 || true
-    fi
   fi
+
   exit "$exit_code"
 }
 trap capture_diagnostics EXIT
@@ -27,7 +28,12 @@ trap capture_diagnostics EXIT
 test -s "$APK_PATH"
 test -x "$AAPT"
 
-PACKAGE_ID="$("$AAPT" dump badging "$APK_PATH" | awk -F"'" '/^package: name=/ { print $2; exit }')"
+if ! unzip -Z1 "$APK_PATH" | grep -Fxq 'assets/index.android.bundle'; then
+  echo "The Android Release APK does not contain the embedded JavaScript bundle." >&2
+  exit 1
+fi
+
+PACKAGE_ID="$("$AAPT" dump badging "$APK_PATH" | sed -nE "s/^package: name='([^']+)'.*/\1/p" | head -n 1)"
 if [[ -z "$PACKAGE_ID" ]]; then
   echo "Could not extract the Android application ID from the APK." >&2
   exit 1
@@ -56,10 +62,12 @@ UI_FOUND=false
 for attempt in $(seq 1 20); do
   adb shell uiautomator dump /sdcard/buildtrace-window.xml >/dev/null 2>&1 || true
   adb pull /sdcard/buildtrace-window.xml "$UI_XML_PATH" >/dev/null 2>&1 || true
+
   if [[ -s "$UI_XML_PATH" ]] && grep -Fq 'BuildTrace' "$UI_XML_PATH"; then
     UI_FOUND=true
     break
   fi
+
   sleep 1
 done
 
@@ -74,4 +82,4 @@ adb exec-out screencap -p > "$SCREENSHOT_PATH"
 test -s "$SCREENSHOT_PATH"
 adb logcat -d -t 1500 > "$LOGCAT_PATH"
 
-echo "Android app remained running (PID: $APP_PID); BuildTrace UI label confirmed."
+echo "Android Release app remained running (PID: $APP_PID); BuildTrace UI label confirmed."

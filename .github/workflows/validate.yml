@@ -66,6 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Download Android debug APK
         uses: actions/download-artifact@v7
         with:
@@ -86,84 +88,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           emulator-boot-timeout: 600
-          script: |
-            set -euo pipefail
-            APK_PATH="$RUNNER_TEMP/buildtrace-android/app-debug.apk"
-            UI_XML_PATH="$RUNNER_TEMP/buildtrace-android-window.xml"
-            SCREENSHOT_PATH="$RUNNER_TEMP/buildtrace-android-simulator.png"
-            LOGCAT_PATH="$RUNNER_TEMP/buildtrace-android-logcat.txt"
-            AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt"
-
-            capture_diagnostics() {
-              STATUS=$?
-              if [ "$STATUS" -ne 0 ]; then
-                adb logcat -d -t 1000 > "$LOGCAT_PATH" 2>&1 || true
-                adb exec-out screencap -p > "$SCREENSHOT_PATH" 2>/dev/null || true
-              fi
-              exit "$STATUS"
-            }
-            trap capture_diagnostics EXIT
-
-            test -s "$APK_PATH"
-            test -x "$AAPT"
-
-            PACKAGE_ID="$("$AAPT" dump badging "$APK_PATH" | awk -F"'" '/^package: name=/ { print $2; exit }')"
-            if [ -z "$PACKAGE_ID" ]; then
-              echo "Could not extract the Android application ID from the APK." >&2
-              exit 1
-            fi
-
-            echo "Installing Android package: $PACKAGE_ID"
-            adb install -r "$APK_PATH"
-            adb shell am force-stop "$PACKAGE_ID"
-            adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1
-
-            APP_PID=""
-            for attempt in $(seq 1 30); do
-              APP_PID="$(adb shell pidof "$PACKAGE_ID" | tr -d '\r' || true)"
-              if [ -n "$APP_PID" ]; then
-                break
-              fi
-              sleep 1
-            done
-
-            if [ -z "$APP_PID" ]; then
-              echo "Android app process did not remain running after launch." >&2
-              exit 1
-            fi
-
-            UI_FOUND=false
-            for attempt in $(seq 1 20); do
-              adb shell uiautomator dump /sdcard/buildtrace-window.xml >/dev/null 2>&1 || true
-              adb pull /sdcard/buildtrace-window.xml "$UI_XML_PATH" >/dev/null 2>&1 || true
-              if [ -s "$UI_XML_PATH" ] && grep -q 'BuildTrace' "$UI_XML_PATH"; then
-                UI_FOUND=true
-                break
-              fi
-              sleep 1
-            done
-
-            if [ "$UI_FOUND" != true ]; then
-              echo "BuildTrace label was not found in the Android UI hierarchy." >&2
-              cat "$UI_XML_PATH" 2>/dev/null || true
-              exit 1
-            fi
-
-            adb shell pidof "$PACKAGE_ID" >/dev/null
-            adb exec-out screencap -p > "$SCREENSHOT_PATH"
-            test -s "$SCREENSHOT_PATH"
-            adb logcat -d -t 1000 > "$LOGCAT_PATH"
-
-            echo "Android app remained running (PID: $APP_PID); BuildTrace UI label confirmed."
+          script: bash .github/scripts/android-runtime-smoke.sh
       - name: Upload Android runtime diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: buildtrace-android-runtime-diagnostics
-          path: |
-            ${{ runner.temp }}/buildtrace-android-window.xml
-            ${{ runner.temp }}/buildtrace-android-simulator.png
-            ${{ runner.temp }}/buildtrace-android-logcat.txt
+          path: ${{ runner.temp }}/buildtrace-android-runtime/*
           if-no-files-found: warn
           retention-days: 1
   ios-native-build:
@@ -202,20 +133,38 @@ jobs:
           IOS_APP_PATH="$(find "$RUNNER_TEMP/buildtrace-ios" -maxdepth 1 -type d -name '*.app' -print -quit)"
           test -n "$IOS_APP_PATH"
           test -s "$IOS_APP_PATH/Info.plist"
-      - name: Boot, install, and launch iOS app in Simulator
+      - name: Boot, install, launch, and inspect iOS app in Simulator
         shell: bash
         run: |
           set -euo pipefail
+          DIAGNOSTICS_DIR="$RUNNER_TEMP/buildtrace-ios-diagnostics"
+          mkdir -p "$DIAGNOSTICS_DIR"
+          DEVICE_ID=""
+          IOS_EXECUTABLE=""
+
+          capture_diagnostics() {
+            local exit_code=$?
+            trap - EXIT
+            if [[ -n "$DEVICE_ID" ]]; then
+              xcrun simctl io "$DEVICE_ID" screenshot "$DIAGNOSTICS_DIR/simulator.png" >/dev/null 2>&1 || true
+              xcrun simctl spawn "$DEVICE_ID" launchctl list > "$DIAGNOSTICS_DIR/launchctl-list.txt" 2>&1 || true
+              if [[ -n "$IOS_EXECUTABLE" ]]; then
+                xcrun simctl spawn "$DEVICE_ID" log show --last 5m --style compact --predicate "process == \"$IOS_EXECUTABLE\"" > "$DIAGNOSTICS_DIR/app-log.txt" 2>&1 || true
+              fi
+            fi
+            exit "$exit_code"
+          }
+          trap capture_diagnostics EXIT
 
           DEVICE_LINE="$(xcrun simctl list devices available | awk '/iPhone/ && ($0 ~ /\(Booted\)/ || $0 ~ /\(Shutdown\)/) { print; exit }')"
-          if [ -z "$DEVICE_LINE" ]; then
+          if [[ -z "$DEVICE_LINE" ]]; then
             echo "No available iPhone Simulator device was found." >&2
             xcrun simctl list devices available
             exit 1
           fi
 
           DEVICE_ID="$(printf '%s\n' "$DEVICE_LINE" | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')"
-          if [ "${#DEVICE_ID}" -ne 36 ]; then
+          if [[ "${#DEVICE_ID}" -ne 36 ]]; then
             echo "Could not extract an iPhone Simulator device ID from: $DEVICE_LINE" >&2
             exit 1
           fi
@@ -230,45 +179,63 @@ jobs:
           IOS_INFO_PLIST="$IOS_APP_PATH/Info.plist"
           IOS_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$IOS_INFO_PLIST")"
           IOS_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$IOS_INFO_PLIST")"
-
           test -n "$IOS_BUNDLE_ID"
           test -n "$IOS_EXECUTABLE"
 
           xcrun simctl install "$DEVICE_ID" "$IOS_APP_PATH"
           xcrun simctl get_app_container "$DEVICE_ID" "$IOS_BUNDLE_ID" app >/dev/null
-
           LAUNCH_OUTPUT="$(xcrun simctl launch --terminate-running-process "$DEVICE_ID" "$IOS_BUNDLE_ID")"
-          printf '%s\n' "$LAUNCH_OUTPUT"
+          printf '%s\n' "$LAUNCH_OUTPUT" | tee "$DIAGNOSTICS_DIR/launch-output.txt"
 
-          IOS_APP_PID="$(printf '%s\n' "$LAUNCH_OUTPUT" | sed -nE 's/^.*: ([0-9]+)$/\1/p' | tail -n 1)"
-          if ! [[ "$IOS_APP_PID" =~ ^[0-9]+$ ]]; then
-            echo "Simulator did not return a valid application process ID." >&2
+          PROCESS_MATCH=""
+          for attempt in $(seq 1 30); do
+            PROCESS_LIST="$(xcrun simctl spawn "$DEVICE_ID" launchctl list 2>/dev/null || true)"
+            printf '%s\n' "$PROCESS_LIST" > "$DIAGNOSTICS_DIR/launchctl-list.txt"
+            PROCESS_MATCH="$(printf '%s\n' "$PROCESS_LIST" | awk -v bundle_id="$IOS_BUNDLE_ID" '
+              NF >= 3 && $1 ~ /^[0-9]+$/ && (
+                $3 == bundle_id ||
+                index($3, "UIKitApplication:" bundle_id "[") == 1 ||
+                $3 == "application<" bundle_id ">"
+              ) { print $1 "\t" $3; exit }
+            ')"
+            if [[ -n "$PROCESS_MATCH" ]]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ -z "$PROCESS_MATCH" ]]; then
+            echo "No running Simulator process matched bundle ID $IOS_BUNDLE_ID." >&2
+            cat "$DIAGNOSTICS_DIR/launchctl-list.txt" >&2 || true
             exit 1
           fi
 
           sleep 5
-
-          IOS_PROCESS_COMMAND="$(ps -p "$IOS_APP_PID" -o command= || true)"
-          if [[ "$IOS_PROCESS_COMMAND" != *"/$IOS_EXECUTABLE"* ]]; then
-            echo "The expected iOS application process is not running." >&2
-            echo "Expected executable: $IOS_EXECUTABLE" >&2
-            echo "Observed process: $IOS_PROCESS_COMMAND" >&2
+          PROCESS_LIST="$(xcrun simctl spawn "$DEVICE_ID" launchctl list)"
+          printf '%s\n' "$PROCESS_LIST" > "$DIAGNOSTICS_DIR/launchctl-list.txt"
+          if ! printf '%s\n' "$PROCESS_LIST" | awk -v bundle_id="$IOS_BUNDLE_ID" '
+            NF >= 3 && $1 ~ /^[0-9]+$/ && (
+              $3 == bundle_id ||
+              index($3, "UIKitApplication:" bundle_id "[") == 1 ||
+              $3 == "application<" bundle_id ">"
+            ) { found = 1 }
+            END { exit !found }
+          '; then
+            echo "The iOS app process did not remain registered after launch." >&2
             exit 1
           fi
 
-          IOS_SCREENSHOT="$RUNNER_TEMP/buildtrace-ios-simulator.png"
-          xcrun simctl io "$DEVICE_ID" screenshot "$IOS_SCREENSHOT"
-          test -s "$IOS_SCREENSHOT"
-          sips -g pixelWidth -g pixelHeight "$IOS_SCREENSHOT"
-
-          echo "iOS application process verified: $IOS_EXECUTABLE (PID: $IOS_APP_PID)"
-          echo "Simulator screenshot captured for visual inspection."
-      - name: Upload iOS Simulator screenshot
+          xcrun simctl io "$DEVICE_ID" screenshot "$DIAGNOSTICS_DIR/simulator.png"
+          test -s "$DIAGNOSTICS_DIR/simulator.png"
+          sips -g pixelWidth -g pixelHeight "$DIAGNOSTICS_DIR/simulator.png"
+          echo "iOS app process confirmed in Simulator: $PROCESS_MATCH"
+          echo "Simulator screenshot captured for visual inspection; no automated UI-content assertion is claimed."
+      - name: Upload iOS Simulator diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: buildtrace-ios-simulator-smoke-screen
-          path: ${{ runner.temp }}/buildtrace-ios-simulator.png
+          name: buildtrace-ios-simulator-diagnostics
+          path: ${{ runner.temp }}/buildtrace-ios-diagnostics/*
           if-no-files-found: warn
           retention-days: 1
       - name: Shut down iOS Simulator

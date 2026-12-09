@@ -1,0 +1,17 @@
+name: Workspace Validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  require-validation-branch:
+    name: Require validation branch selection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain required branch
+        run: |
+          echo "::error::Select validation/phase-0-workspace-spike in the branch dropdown."
+          exit 1

@@ -1,4 +1,3 @@
-
 # Open Source, Licensing and Funding Policy
 
 > **Status:** Product direction approved; license and operational details require final review before public release.
@@ -66,6 +65,10 @@ The intended official hosted service is free to use and supported by donations.
 
 Free access does not mean unlimited infrastructure. Hosting, storage, bandwidth, backups and distribution have real costs. The maintainers must publish sensible capacity and availability boundaries and must not promise unlimited usage without a sustainable funding basis.
 
+The initial hosting platform is Vercel. Begin on the Hobby plan while the project remains within its applicable terms and usage limits. Monitor actual usage, capacity and operational constraints.
+
+Voluntary donations may fund an upgrade to Vercel Pro when project requirements justify the additional capacity or operational capabilities. The upgrade must be based on actual needs and available funding, not treated as a prerequisite for charging users.
+
 If funding becomes insufficient, maintainers should communicate the operational problem clearly and prioritize export, portability and a safe route to self-hosting. They should not quietly introduce paid feature tiers or hold user data behind a payment demand.
 
 ## 6. Self-hosted deployments and infrastructure costs
@@ -75,6 +78,12 @@ The software should remain self-hostable. A person or organization running their
 A self-hosting operator may incur charges from their selected cloud, database, storage, email or network providers. Those are infrastructure costs paid to the operator's chosen vendors; they are not BuildTrace subscriptions or license fees.
 
 The official hosted service may also pay infrastructure vendors. Such operating expenses are funded through donations or other transparent non-paywall support, not by charging users for core functionality.
+
+Vercel is the initial hosted platform. NEXVARIN is the intended long-term production infrastructure destination, subject to the separate production acceptance gate documented in ADR 0002.
+
+The application, database and object storage must remain portable. The initial hosting choice must not trap user data or make self-hosting impractical.
+
+Render is not part of the current hosting plan. A future decision to introduce another provider would require a documented technical or operational justification and a superseding architecture decision.
 
 ## 7. AI and third-party services
 
@@ -108,6 +117,8 @@ Donation amounts must not determine roadmap voting rights, code-merge authority 
 - [ ] Core workflows tested without paid AI or mandatory paid integrations.
 - [ ] Self-hosting, export, backup and account-deletion instructions published.
 - [ ] Official hosted-service limits and funding constraints disclosed before public use.
+- [ ] Vercel deployment and operating-cost assumptions validated.
+- [ ] NEXVARIN production acceptance requirements tested before any production migration.
 
 ## 11. Current decisions and open operational details
 
@@ -119,7 +130,10 @@ Donation amounts must not determine roadmap voting rights, code-merge authority 
 | No sale of user data | Approved |
 | AGPL-3.0-or-later | Proposed; final audit required |
 | Donation platform | Not selected |
-| Official hosting direction | Render staging; NEXVARIN intended production target |
+| Initial hosting platform | Vercel; Hobby first, subject to applicable terms and limits |
+| Vercel Pro upgrade | Conditional on actual capacity/operational needs and available donation funding |
+| Intended long-term production platform | NEXVARIN, subject to its independent acceptance gate |
+| Render | Not part of the current hosting plan |
 | NEXVARIN production readiness | Subject to infrastructure acceptance |
 | Hosting capacity and service limits | To be established before hosted launch |
 | Public governance/contribution process | To be documented before public release |

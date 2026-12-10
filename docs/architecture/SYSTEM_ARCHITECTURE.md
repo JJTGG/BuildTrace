@@ -3,7 +3,7 @@
 
 > **Status:** Proposed architecture; final implementation design depends on Phase 0 validation.
 > **Rule:** Every technology below is a candidate until compatibility testing and product validation justify it.
-> **Hosting direction:** Render for temporary staging/previews; NEXVARIN for intended production after acceptance.
+> **Hosting direction:** Vercel for initial hosted deployments and previews; NEXVARIN for intended long-term production after independent acceptance.
 
 ## 1. Architecture objectives
 
@@ -229,11 +229,13 @@ Do not store long-lived credentials in ordinary project records or unencrypted l
 
 ### Hosting strategy
 
-**Approved direction:** Render is the temporary non-production staging and preview host while NEXVARIN is being completed. NEXVARIN is the intended long-term production platform for BuildTrace.
+**Approved direction:** Vercel is the initial hosting platform for BuildTrace. It will be used for the initial hosted web/API environment and preview deployments. Begin on the Vercel Hobby plan while the deployment remains within the plan's applicable terms, capabilities and usage limits.
 
-This is a target decision, not a claim that NEXVARIN currently satisfies production requirements.
+A Vercel Pro upgrade is conditional. Consider it only when actual capacity, runtime or operational requirements justify the additional capabilities and voluntary donation funding can support the upgrade. The upgrade must not introduce subscriptions, paid feature tiers or user-facing payment requirements.
 
-Keep the application deployable as a portable OCI/Docker container with provider-neutral configuration. Keep PostgreSQL and object storage independently configurable so changing the application host does not force a database or file-storage migration.
+NEXVARIN remains the intended long-term production destination. Moving the official production environment from Vercel to NEXVARIN is a separate infrastructure migration and must not happen until NEXVARIN independently passes its production acceptance requirements.
+
+Keep the application deployable through a portable OCI/Docker path for NEXVARIN and self-hosting. Keep PostgreSQL and object storage independently configurable so changing the application host does not force a database or file-storage migration.
 
 Before production is moved to NEXVARIN, demonstrate all of the following:
 
@@ -248,9 +250,11 @@ Before production is moved to NEXVARIN, demonstrate all of the following:
 - GitHub-based deployment automation with protected production approval.
 - Sufficient resource limits and capacity for the expected initial workload.
 
-Do not make the production cutover until these checks pass end to end. If a requirement is not met, keep the production decision gated and revise the infrastructure plan rather than treating an unfinished platform as production-ready.
+Do not make the production cutover until these checks pass end to end. If a requirement is not met, keep production on the current validated hosting platform and revise the infrastructure plan rather than treating an unfinished platform as production-ready.
 
-See [ADR 0001 — Hosting Strategy](../decisions/0001-hosting-strategy.md).
+The application must not depend on Vercel-specific APIs for core product behaviour. Keep hosting configuration, database access and object storage behind provider-neutral boundaries wherever practical.
+
+See [ADR 0002 — Vercel Initial Hosting](../decisions/0002-vercel-initial-hosting.md) for the accepted initial hosting decision. [ADR 0001 — Hosting Strategy](../decisions/0001-hosting-strategy.md) is retained as historical evidence of the superseded hosting direction.
 
 ## 10. AI boundary
 
@@ -288,7 +292,7 @@ The product must remain useful if every AI provider is unavailable.
 6. Simulate concurrent edits and verify conflict reporting.
 7. Run the same Zod/domain validation on client and API.
 8. Build and distribute a native test build using the intended release workflow.
-9. Build and deploy a portable web/API container to the staging environment.
+9. Deploy the initial hosted web/API environment to Vercel and validate the supported runtime, deployment behaviour, preview workflow and applicable usage constraints. Separately build and validate the portable OCI/Docker deployment path intended for NEXVARIN and self-hosting. A successful Vercel deployment does not establish that NEXVARIN is production-ready.
 
 ## 13. Decisions still open
 
@@ -300,8 +304,10 @@ The product must remain useful if every AI provider is unavailable.
 - Native push-notification scope.
 - Whether desktop-native builds are justified later.
 - Exact API process topology and resource requirements.
+- Exact Vercel deployment configuration and any runtime constraints discovered during validation.
+- NEXVARIN production readiness, which remains subject to its independent acceptance checklist.
 
-The hosting direction is settled, but the actual NEXVARIN production capability remains subject to its acceptance checklist.
+The initial hosting direction is settled. The actual NEXVARIN production capability remains subject to its acceptance checklist.
 
 No production code should depend on an untested compatibility assumption.
 

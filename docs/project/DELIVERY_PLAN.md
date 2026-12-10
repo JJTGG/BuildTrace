@@ -1,4 +1,3 @@
-
 # Delivery, Validation and Testing Plan
 
 > **Status:** Settled planning roadmap; implementation has not started.
@@ -66,10 +65,11 @@ At the agreed workload, the target is approximately 960 working hours. The 70–
 - Test PostgreSQL/Drizzle schema access and local SQLite/IndexedDB persistence.
 - Prototype one offline text record moving from a native client to the API and another client, including duplicate submission and conflict behaviour.
 - Check license compatibility, especially the proposed AGPL-3.0-or-later license and native/web distribution dependencies.
-- Verify the portable container build and the temporary Render staging path.
+- Validate the Vercel deployment path for the web application and API, including runtime compatibility, environment separation, database connections and plan constraints.
+- Verify a portable OCI/Docker deployment path for future NEXVARIN use and self-hosting.
 - Record the NEXVARIN production acceptance requirements without assuming unfinished capabilities exist.
 
-**Exit criteria:** the main workflow still demonstrates value; the screen map is accepted for V1 implementation; the sync rules have no unresolved data-loss ambiguity; the chosen app separation is feasible; native cloud builds work; the GitHub/Expo trigger path is demonstrated; authentication and local persistence are demonstrated; no critical license or synchronization blocker is ignored.
+**Exit criteria:** the main workflow still demonstrates value; the screen map is accepted for V1 implementation; the sync rules have no unresolved data-loss ambiguity; the chosen app separation is feasible; native cloud builds work; the GitHub/Expo trigger path is demonstrated; authentication and local persistence are demonstrated; the initial Vercel deployment and API runtime are understood; no critical license or synchronization blocker is ignored.
 
 If a critical assumption fails, revise the stack or schedule before full implementation.
 
@@ -198,7 +198,10 @@ This phase is intentionally substantial. Synchronization reliability is a releas
 - Test synchronization under interrupted network conditions and repeated retries.
 - Fix accessibility, responsive layout, performance and device-specific defects.
 - Prepare reproducible self-hosting configuration and deployment documentation.
-- Maintain Render as a non-production staging/preview host while NEXVARIN is being completed; keep application deployments containerized and provider-neutral.
+- Deploy the initial hosted web/API environment on Vercel, starting on Hobby within applicable terms and limits. Monitor usage and operational costs.
+- Evaluate a Vercel Pro upgrade only when usage, capacity or runtime requirements justify it and voluntary funding can support it.
+- Keep the application, database and object storage portable; avoid making core behaviour depend on Vercel-specific APIs.
+- Build and validate a portable OCI/Docker deployment path for NEXVARIN and self-hosting.
 - Validate NEXVARIN against the production-hosting acceptance checklist: container runtime, PostgreSQL connectivity, durable object storage, secret handling, domains/TLS, health checks/restarts, logs/monitoring, backup/restore and protected deployment automation.
 - Move the official production environment to NEXVARIN only after that acceptance gate passes and capacity is sufficient. If it does not pass, do not force the cutover.
 - Prepare the official hosted environment only when hosting capacity and funding are available.
@@ -206,7 +209,7 @@ This phase is intentionally substantial. Synchronization reliability is a releas
 - Verify that no subscription, advertising, data-sale or paid-feature infrastructure has entered the product.
 - Produce web, Android and iOS release candidates and complete device testing.
 
-**Exit criteria:** V1 acceptance tests pass; security and backup/deletion checks are complete; web and native artifacts build; self-hosting instructions are reproducible; license and privacy materials are ready; known limitations are documented.
+**Exit criteria:** V1 acceptance tests pass; security and backup/deletion checks are complete; web and native artifacts build; self-hosting instructions are reproducible; license and privacy materials are ready; the initial hosting deployment is validated; known limitations are documented.
 
 App-store review, account verification and other external distribution delays are outside the development-day estimate.
 
@@ -314,6 +317,7 @@ Avoid vanity measures such as raw note count or total summaries generated.
 | External GitHub review/permission delay | Integration slips | Read-only narrow scope and manual URL fallback |
 | Licensing incompatibility | Release/legal risk | Audit dependencies, bundled assets and distribution channels before release |
 | Hosted infrastructure exceeds funding | Unreliable service | Free self-hostable software, explicit hosted limits and donation-supported capacity |
+| Vercel runtime or plan constraints | Deployment limitations or operating-cost increase | Validate runtime and usage during Phase 0; retain provider-neutral application boundaries and an independent NEXVARIN migration path |
 
 ## 10. What the development estimate does not include
 

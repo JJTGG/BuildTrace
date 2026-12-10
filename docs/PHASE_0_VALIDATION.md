@@ -1,9 +1,8 @@
-
 # Phase 0 — Product and Technical Validation
 
 **Purpose:** prove the assumptions that could cause expensive rework before full implementation begins.
 
-**Status:** Planned; evidence has not yet been recorded.
+**Status:** In progress. Workspace compatibility, production builds and Android/iOS Simulator runtime smoke tests have passed. Product workflow, authentication, offline synchronization, data-layer, deployment and licensing validation remain outstanding.
 
 Phase 0 is the first six development days in the current 70–90 day delivery window. The working estimate is 80 development days. If 80 days proves insufficient, the schedule may extend toward 90; validation, data integrity, security and native-platform support must not be weakened to preserve the shorter estimate.
 
@@ -20,15 +19,81 @@ Phase 0 is the first six development days in the current 70–90 day delivery wi
 
 ## 2. Workspace and framework compatibility
 
-- [ ] Verify a workspace containing separate web, native and API applications.
-- [ ] Verify the selected package manager and supported runtime versions at the time of the spike.
+- [x] Verify a workspace containing separate web, native and API applications.
+- [x] Verify the selected package manager and supported runtime versions at the time of the spike.
 - [ ] Prove shared TypeScript domain rules and contracts can be consumed by all intended applications.
-- [ ] Confirm platform-specific dependencies do not break web or native bundling.
-- [ ] Verify clean installation, development commands and production builds from a fresh checkout.
+- [x] Confirm platform-specific dependencies do not break web or native bundling.
+- [x] Verify clean dependency installation and production builds from a fresh checkout.
+- [ ] Verify web, native and API development commands from a clean checkout.
 
-**Current candidates:** Next.js/React for web, Expo/React Native for native, Hono for the API and pnpm workspaces. These remain candidates until the spike passes.
+**Current candidates:** Next.js/React for web, Expo/React Native for native, Hono for the API and pnpm workspaces. These remain candidates until the remaining compatibility and integration requirements are validated.
 
-**Evidence to retain:** lockfile, exact runtime and dependency versions, tested commands, build results and known limitations.
+### Verified workspace configuration
+
+The successful validation used:
+
+| Component | Verified version |
+| --- | --- |
+| Node.js | 26.13.1 |
+| pnpm | 12.22.0 |
+| Expo SDK | 58.0.26 |
+| React Native | 0.88.2 |
+| React | 19.3.0 |
+| TypeScript | 6.0.3 |
+| Xcode | 26.6 |
+| JDK | 17 |
+| Android compile platform | API 37 |
+| Android emulator | API 36 |
+
+### Recorded validation evidence
+
+**Dependency update**
+
+Commit: `355da4eb4ab4c42ac0016e2ef143d210e9c216e5`
+
+React Native was upgraded from `0.88.0` to `0.88.2`. The pnpm lockfile was regenerated using pnpm 12.22.0 and passed a frozen-lockfile installation.
+
+**Workspace and native validation**
+
+Workflow run: [Workspace Validation — Run #27](https://github.com/JJTGG/BuildTrace/actions/runs/48308531463)
+
+Validated operations:
+
+- Fresh repository checkout.
+- Frozen dependency installation.
+- Workspace typechecking.
+- API production build.
+- Web production build.
+- Android and iOS JavaScript bundle generation.
+- Clean Expo native project generation.
+- Standalone Android Release APK compilation.
+- Standalone iOS Simulator Release compilation.
+
+**Android runtime result**
+
+The Release APK was installed on an Android API 36 emulator.
+
+The application launched successfully, remained running and exposed the expected BuildTrace title and compatibility description in the UI hierarchy.
+
+**iOS runtime result**
+
+The Release application was installed and launched in an iOS Simulator using Xcode 26.6.
+
+The application remained registered with the Simulator, and screenshot text recognition confirmed that the expected BuildTrace title and compatibility description were visible.
+
+The previous missing `RCTStatusBarAppearance` launch failure was not reproduced.
+
+**Known non-blocking warnings**
+
+The successful native builds reported a React Native C++ `ErrorUtils.h` deprecation warning and an Expo Modules Core Swift visibility warning. Neither prevented compilation or runtime execution. Retain them for future dependency and native-build reviews.
+
+### Remaining workspace questions
+
+The current spike proves that the separate applications can be installed, typechecked and built. It does not yet prove that shared domain contracts are actually consumed consistently by web, native and API applications.
+
+That integration requirement remains open.
+
+The current native interface is a compatibility shell. Successful runtime verification does not establish that navigation, persistence, authentication or synchronization work.
 
 ## 3. Authentication and session handling
 
@@ -76,14 +141,38 @@ Phase 0 is the first six development days in the current 70–90 day delivery wi
 
 ## 6. Native build and device testing
 
-- [ ] Produce an Android development/test build.
+- [x] Produce an Android standalone Release test build.
 - [ ] Install and exercise the build on a physical Android device.
-- [ ] Verify the available iOS simulator or physical-device testing path.
+- [x] Verify the available iOS Simulator build, installation and launch path.
 - [ ] Verify native navigation, persistence and authentication are not dependent on a WebView.
-- [ ] Confirm the intended cloud build workflow can be triggered reproducibly.
-- [ ] Document any store account, signing or device-access blocker.
+- [x] Confirm the GitHub Actions cloud build workflow can be triggered and completed successfully.
+- [ ] Document any store account, signing or physical-device access blocker.
 
-**Evidence to retain:** build profiles, successful build links, device test notes and release-workflow instructions.
+### Native validation evidence
+
+The successful GitHub Actions run independently built and tested Android and iOS.
+
+Android:
+- Release APK successfully generated.
+- APK installed on API 36 emulator.
+- Application launched successfully.
+- Expected interface text verified.
+
+iOS:
+- Release Simulator application successfully generated.
+- Application installed and launched.
+- Application remained running.
+- Screenshot verification confirmed the expected interface.
+
+These results establish the current CI and simulator testing paths. They do not establish physical-device compatibility, store readiness or complete native application functionality.
+
+**Evidence links:**
+- [Workspace Validation — Run #27](https://github.com/JJTGG/BuildTrace/actions/runs/48308531463)
+- Android runtime diagnostics: artifact `16287713582`.
+- iOS native build logs: artifact `16290156272`.
+- iOS Simulator diagnostics: artifact `16290327225`.
+
+The diagnostic artifacts have one-day retention. The workflow run remains the primary validation reference.
 
 ## 7. Deployment and infrastructure
 

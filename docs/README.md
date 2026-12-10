@@ -1,4 +1,3 @@
-
 # BuildTrace Documentation
 
 This directory contains the product, architecture, design, engineering, delivery, policy and decision specifications for BuildTrace.
@@ -36,7 +35,7 @@ BuildTrace is currently in pre-implementation development. These documents descr
 
 | Document | Purpose | Status |
 | --- | --- | --- |
-| [Phase 0 Validation](PHASE_0_VALIDATION.md) | Product and technical proof checklist | Planned validation work |
+| [Phase 0 Validation](PHASE_0_VALIDATION.md) | Product and technical proof checklist | In progress |
 | [Delivery Plan](project/DELIVERY_PLAN.md) | 70–90 development-day schedule, V1 phases, exit criteria and testing | Planning range settled; 80-day working target |
 
 ## Policies
@@ -49,7 +48,8 @@ BuildTrace is currently in pre-implementation development. These documents descr
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [ADR 0001 — Hosting Strategy](decisions/0001-hosting-strategy.md) | Render for temporary staging/previews; NEXVARIN as intended production destination after acceptance | Accepted, conditional on production readiness |
+| [ADR 0001 — Original Hosting Strategy](decisions/0001-hosting-strategy.md) | Historical Render staging and NEXVARIN production direction | Superseded by ADR 0002 |
+| [ADR 0002 — Vercel Initial Hosting](decisions/0002-vercel-initial-hosting.md) | Vercel as the initial hosting platform; NEXVARIN as the conditional long-term production destination | Accepted; NEXVARIN production acceptance remains outstanding |
 
 ## Document authority and change control
 
@@ -58,6 +58,7 @@ BuildTrace is currently in pre-implementation development. These documents descr
 - The Phase 0 exit criteria determine when the project can proceed to full implementation.
 - Material architecture decisions must be recorded in `decisions/` with their context, consequences and revisit conditions.
 - When a decision changes, update the affected specification and add or supersede an ADR. Do not leave contradictory copies in the repository.
+- A superseded ADR remains historical evidence of an earlier decision; it is not the current implementation instruction.
 - Keep these documents aligned with the private BuildTrace planning workspace. GitHub is the version-controlled project specification source for contributors.
 
 ## Current next milestone

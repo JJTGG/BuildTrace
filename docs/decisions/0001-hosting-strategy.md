@@ -1,33 +1,34 @@
+# ADR 0001: Original BuildTrace Hosting Strategy
 
-# ADR 0001: BuildTrace Hosting Strategy
-
-- **Status:** Accepted, subject to the production acceptance gate
-- **Decision date:** 2026-11-18
+- **Status:** Superseded by ADR 0002 on 2026-12-08
+- **Original decision date:** 2026-11-18
 - **Scope:** Web application and Hono API hosting
-- **Related documents:** [System Architecture](../architecture/SYSTEM_ARCHITECTURE.md), [Development Pipeline](../engineering/DEVELOPMENT_PIPELINE.md), [Delivery Plan](../project/DELIVERY_PLAN.md)
+- **Related documents:** [System Architecture](../architecture/SYSTEM_ARCHITECTURE.md), [Development Pipeline](../engineering/DEVELOPMENT_PIPELINE.md), [Delivery Plan](../project/DELIVERY_PLAN.md), [ADR 0002 — Vercel Initial Hosting](./0002-vercel-initial-hosting.md)
+
+> This ADR preserves the original hosting decision for historical context. It is no longer the active hosting instruction. Refer to ADR 0002 for the current decision.
 
 ## Context
 
-BuildTrace requires a deployable web application and API. Its intended long-term infrastructure direction is self-managed through NEXVARIN, but NEXVARIN is still under development and has not yet demonstrated all the capabilities BuildTrace requires for production hosting.
+BuildTrace required a deployable web application and API. Its intended long-term infrastructure direction was self-managed through NEXVARIN, but NEXVARIN was still under development and had not demonstrated all the capabilities BuildTrace required for production hosting.
 
-BuildTrace needs a temporary staging and preview environment without making that interim provider a permanent architectural dependency.
+BuildTrace needed a temporary staging and preview environment without making that interim provider a permanent architectural dependency.
 
-The application must remain portable so that changing the host does not require rewriting the web application, API, database model or synchronization protocol.
+The application needed to remain portable so that changing the host would not require rewriting the web application, API, database model or synchronization protocol.
 
-## Decision
+## Original decision
 
-Adopt the following hosting direction:
+The original hosting direction was:
 
-- **Render:** temporary staging and preview deployments only.
-- **NEXVARIN:** intended long-term production platform, after it passes the infrastructure acceptance criteria in this ADR.
+- **Render:** temporary staging and preview deployments.
+- **NEXVARIN:** intended long-term production platform, after it passed the infrastructure acceptance criteria in this ADR.
 
-The application and API should be packaged as portable Node.js/Docker (OCI) services.
+The application and API were to be packaged as portable Node.js/Docker (OCI) services.
 
-Database and object storage should be independently configurable and must not be coupled to the application host.
+Database and object storage were to remain independently configurable and not coupled to the application host.
 
-## Production acceptance criteria
+## Original production acceptance criteria
 
-Production traffic and real user data must not move to NEXVARIN until all of the following have been demonstrated end to end:
+Production traffic and real user data were not to move to NEXVARIN until all of the following had been demonstrated end to end:
 
 1. OCI/Docker container deployment and reproducible releases.
 2. Reliable PostgreSQL connectivity and secure network access.
@@ -41,42 +42,52 @@ Production traffic and real user data must not move to NEXVARIN until all of the
 10. GitHub-based deployment automation with protected production approval.
 11. Sufficient resource limits and operational capacity for the expected initial workload.
 
-A checklist or design document alone is insufficient. The relevant capabilities must work in an end-to-end acceptance test.
+A checklist or design document alone was insufficient. The relevant capabilities had to work in an end-to-end acceptance test.
 
-## Alternatives considered
+## Alternatives considered at the time
 
 ### Deploy to NEXVARIN immediately
 
-Rejected for now because the platform is unfinished and its production capabilities have not yet been demonstrated.
+Rejected because the platform was unfinished and its production capabilities had not yet been demonstrated.
 
 ### Use Render as the permanent production platform
 
-Rejected as the intended long-term direction because NEXVARIN is the preferred infrastructure destination. Render is retained as a temporary staging/preview environment.
+Rejected as the intended long-term direction because NEXVARIN was the preferred infrastructure destination. Render was retained as a temporary staging/preview environment.
 
 ### Make the application depend on a host-specific framework or API
 
 Rejected because it would make migration harder and increase the risk of tying application availability and user data to one deployment vendor.
 
-## Consequences
+## Consequences of the original decision
 
 ### Positive
 
-- BuildTrace can validate deployments before NEXVARIN is production-ready.
-- The application remains portable between the interim and intended production hosts.
-- Database and object-storage decisions remain independently replaceable.
-- Production cutover has explicit operational evidence requirements.
-- NEXVARIN readiness is treated as an engineering acceptance question, not an assumption.
+- BuildTrace could validate deployments before NEXVARIN was production-ready.
+- The application remained portable between the interim and intended production hosts.
+- Database and object-storage decisions remained independently replaceable.
+- Production cutover had explicit operational evidence requirements.
+- NEXVARIN readiness was treated as an engineering acceptance question, not an assumption.
 
 ### Trade-offs
 
-- The team must maintain environment separation and deployment configuration.
-- Moving production later requires migration planning and data-integrity testing.
-- Render may introduce temporary hosting costs or service limitations.
-- NEXVARIN's completion timeline may affect the production launch schedule.
+- The project would maintain environment separation and deployment configuration.
+- Moving production later would require migration planning and data-integrity testing.
+- Render could introduce temporary hosting costs or service limitations.
+- NEXVARIN's completion timeline could affect the production launch schedule.
 
-## Migration requirements
+## Why this decision was superseded
 
-Before production cutover:
+On 2026-12-08, the hosting direction was changed to Vercel-first.
+
+The revised direction selected Vercel as the initial hosting platform, with a donation-funded upgrade to Pro when usage, capacity or operational requirements justified it. NEXVARIN remained the intended later production infrastructure destination, subject to its independent acceptance gate.
+
+The revised decision removed the need to maintain Render as a separate interim hosting provider.
+
+See [ADR 0002 — Vercel Initial Hosting](./0002-vercel-initial-hosting.md).
+
+## Historical migration requirements
+
+The original decision required the following before production cutover to NEXVARIN:
 
 - Verify the target NEXVARIN environment.
 - Confirm database and object-storage migration procedures.
@@ -87,19 +98,19 @@ Before production cutover:
 - Obtain explicit maintainer approval before routing production traffic.
 - Preserve a recovery path to the validated previous environment until cutover is accepted.
 
-Do not move production data simply because NEXVARIN becomes technically capable of starting the application.
+The underlying NEXVARIN production acceptance requirements remain relevant under ADR 0002.
 
-## Revisit conditions
+## Historical revisit conditions
 
-Revisit this decision if:
+The original decision identified these conditions for review:
 
-- NEXVARIN cannot meet the production acceptance criteria.
-- Operational capacity or funding is insufficient.
-- A major portability or security issue is discovered.
-- A materially better self-managed deployment path becomes available.
+- NEXVARIN could not meet the production acceptance criteria.
+- Operational capacity or funding was insufficient.
+- A major portability or security issue was discovered.
+- A materially better self-managed deployment path became available.
 
-Any change must be documented in a superseding ADR rather than silently changing the hosting arrangement.
+## Final historical record
 
-## Final decision
+The original decision selected Render for interim staging/previews and NEXVARIN for the intended production destination.
 
-Render is the interim staging/preview host. NEXVARIN is the intended production destination, conditional on demonstrated production readiness.
+That decision was superseded on 2026-12-08. It must not be used as the current deployment instruction.

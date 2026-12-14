@@ -38,7 +38,7 @@ Candidate fields:
 | `version` | Optimistic-concurrency version |
 | `archived_at` | Independent archive marker; null means not archived |
 
-The UI may show a calculated last-activity value. Do not rely on a mutable client clock as the authoritative ordering source.
+The UI may show a calculated last-activity value. Do not rely on a mutable client clock as the authoritative ordering source. The general project metadata PATCH operation must not directly mutate `lifecycle_status` or `archived_at`; lifecycle transitions and archive/restore use their explicit operations so the server can validate and record the corresponding history events.
 
 Lifecycle and archive invariants:
 

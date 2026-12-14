@@ -1,4 +1,3 @@
-
 # UX Screen Map and Low-Fidelity Wireframes
 
 > **Status:** Proposed design specification for V1 review.
@@ -74,6 +73,15 @@ BuildTrace
 
 Archived projects remain accessible through Vault filters. They are not moved into a separate product area that makes recovery difficult.
 
+Lifecycle and archive presentation:
+
+- Lifecycle labels are Idea, Active, Paused, Completed and Abandoned.
+- Archived is a separate archive marker/filter, never a lifecycle label.
+- An archived project continues to display its actual lifecycle status with a distinct Archived marker (for example, “Paused · Archived”).
+- Archive and restore actions do not change lifecycle status. Restoring returns the project to the same lifecycle status it had before archiving.
+- Completed and Abandoned projects can be archived independently.
+- Development stage, when shown, is dated snapshot information and must not be inferred from repository activity or inactivity.
+
 ## 3. Global navigation
 
 ### Web
@@ -125,7 +133,7 @@ Project detail uses a native navigation stack. The project overview exposes Time
 │                      ├──────────────────────────────────────────────────────┤
 │  Vault               │ Your projects                         New project   │
 │  Experiments         │                                                      │
-│  Search              │ [All] [Active] [Paused] [Archived] [Completed]      │
+│  Search              │ [All] [Idea] [Active] [Paused] [Completed] [Abandoned]  [Archived: toggle]      │
 │                      │                                                      │
 │                      │ Recently active                                     │
 │                      │ ┌─────────────────────┐ ┌─────────────────────┐      │
@@ -138,7 +146,7 @@ Project detail uses a native navigation stack. The project overview exposes Time
 │                      │ All projects                                        │
 │                      │ Name          Status       Last activity   Repos    │
 │                      │ Project A     Active       Today           2        │
-│                      │ Project B     Archived     12 Oct          1        │
+│                      │ Project B     Paused · Archived  12 Oct          1        │
 │                      │ Project C     Idea         03 Oct           —       │
 │                      │                                                      │
 │  Settings            │                                                      │
@@ -149,7 +157,7 @@ Notes:
 
 - The Vault is the default authenticated screen.
 - Summary cards are optional shortcuts, not an analytics dashboard.
-- Project status and last activity must be visible without opening each project.
+- Project lifecycle status, archive marker and last activity must be visible without opening each project. Lifecycle filters and the archive filter are independent: selecting Archived must not replace or imply a lifecycle status.
 - Empty states should explain how to create a first project or standalone experiment.
 
 ### 5.2 Project overview — desktop
@@ -234,7 +242,7 @@ The record type determines optional fields or prompts. Timeline records are atta
 │ Search projects...             │
 │                                │
 │ Your projects          [+ New] │
-│ [All] [Active] [Paused] [More] │
+│ [All] [Idea] [Active] [Paused] │\n│ [Completed] [Abandoned] [Archived] │
 │                                │
 │ Project A                 >    │
 │ Purpose in one line            │

@@ -1,4 +1,3 @@
-
 # BuildTrace — Product Requirements Document
 
 > **Status:** Product direction approved; detailed requirements remain subject to validation.
@@ -109,10 +108,10 @@ Priority definitions:
 
 - Create, view, edit and search projects.
 - Store a project's name, purpose, description, type, status and last-known activity.
-- Filter projects by lifecycle status and project type.
+- Filter projects by lifecycle status, archive state and project type; archive filtering is independent of lifecycle filtering.
 - Support projects with zero, one or multiple repository associations.
 - Distinguish a project from a standalone experiment.
-- Preserve archived projects in search and history.
+- Preserve archived projects in search and history; allow archive filtering independently of lifecycle status.
 
 ### 8.3 Project history — P0
 
@@ -130,11 +129,25 @@ Priority definitions:
 
 ### 8.5 Project lifecycle and archive — P0
 
-- Support an initial lifecycle vocabulary such as Idea, Active, Paused, Archived and Completed.
-- Allow an archived project to be restored.
-- Preserve records, experiments, repository links and snapshots through archive/restore.
-- Record status transitions in project history.
-- Final status names and transition rules remain subject to validation.
+Lifecycle, development stage and archive state are separate dimensions.
+
+Initial lifecycle vocabulary:
+- `Idea`: a project concept exists but active execution has not begun.
+- `Active`: work is currently progressing.
+- `Paused`: work has intentionally stopped temporarily; the reason and review condition may be recorded.
+- `Completed`: the intended project outcome has been reached.
+- `Abandoned`: the owner has intentionally stopped pursuing the project.
+
+Archive is not a lifecycle status. It is an independent preservation/visibility state:
+- An unarchived project may have any lifecycle status.
+- Archiving preserves the project's lifecycle status, records, experiments, repository links, snapshots and evidence.
+- Restoring removes the archive state; it does not automatically change lifecycle status.
+- Completed and Abandoned projects may be archived, but need not be.
+- Archive and restore actions must be recorded as distinct history events.
+
+Development stage describes where implementation or investigation stands (for example, discovery, prototype, validation, implementation, maintenance). It is not a universal lifecycle enum and must not be inferred from commit activity or inactivity. Capture stage as a dated snapshot or explicit dated record.
+
+Record lifecycle transitions in project history. The initial transition policy must permit intentional reopening: Completed or Abandoned may transition to Active only through an explicit user action that records the transition. Paused may return to Active. Idea may move to Active or Abandoned. No transition is caused automatically by elapsed time, repository activity or archiving.
 
 ### 8.6 Snapshots and Resume Briefs — P0/P1
 
@@ -262,7 +275,7 @@ The project is free and open source, with voluntary donations as the proposed fu
 ## 14. Open product decisions
 
 - Which initial user segment—independent developers, students or open-source contributors—is most likely to adopt the product?
-- Which lifecycle states are genuinely necessary?
+- Whether the initial lifecycle vocabulary and explicit reopening rules remain useful after usability validation.
 - Should a standalone experiment become a project when it grows?
 - What is the minimum useful Resume Brief?
 - How much content should be captured manually versus imported?

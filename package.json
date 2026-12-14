@@ -1,23 +1,25 @@
-
 {
   "name": "buildtrace",
   "version": "0.0.0",
   "private": true,
-  "description": "BuildTrace workspace for Phase 0 technical validation.",
+  "description": "BuildTrace product workspace.",
   "packageManager": "pnpm@12.22.0",
   "engines": {
     "node": ">=26.13.1 <27"
   },
   "scripts": {
+    "build:domain": "pnpm --filter @buildtrace/domain build",
+    "typecheck:domain": "pnpm --filter @buildtrace/domain typecheck",
+    "test:domain": "pnpm --filter @buildtrace/domain test",
     "build:contracts": "pnpm --filter @buildtrace/contracts build",
     "typecheck:contracts": "pnpm --filter @buildtrace/contracts typecheck",
-    "build:api": "pnpm run build:contracts && pnpm --filter @buildtrace/api build",
+    "build:api": "pnpm run build:domain && pnpm run build:contracts && pnpm --filter @buildtrace/api build",
     "build:web": "pnpm --filter @buildtrace/web build",
     "build:mobile": "pnpm --filter @buildtrace/mobile build",
-    "typecheck:api": "pnpm run build:contracts && pnpm --filter @buildtrace/api typecheck",
+    "typecheck:api": "pnpm run build:domain && pnpm run build:contracts && pnpm --filter @buildtrace/api typecheck",
     "typecheck:web": "pnpm --filter @buildtrace/web typecheck",
     "typecheck:mobile": "pnpm --filter @buildtrace/mobile typecheck",
-    "validate:types": "pnpm run typecheck:contracts && pnpm run typecheck:api && pnpm run typecheck:web && pnpm run typecheck:mobile",
+    "validate:types": "pnpm run typecheck:domain && pnpm run typecheck:contracts && pnpm run typecheck:api && pnpm run typecheck:web && pnpm run typecheck:mobile",
     "validate:api": "pnpm run typecheck:contracts && pnpm run build:api"
   }
 }

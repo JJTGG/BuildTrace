@@ -5,9 +5,250 @@ export type LifecycleStatus =
   | "completed"
   | "abandoned";
 
+export type ProjectType =
+  | "product"
+  | "prototype"
+  | "learning"
+  | "contribution"
+  | "experiment"
+  | "other";
+
+export type ProjectRecordType =
+  | "decision"
+  | "milestone"
+  | "lesson"
+  | "blocker"
+  | "handover"
+  | "status_change"
+  | "archive"
+  | "restore"
+  | "note";
+
+export type ExperimentOutcome =
+  | "succeeded"
+  | "failed"
+  | "inconclusive"
+  | "not_evaluated";
+
+export type ExperimentStatus = "draft" | "in_progress" | "completed";
+
 export interface ProjectState {
   lifecycleStatus: LifecycleStatus;
   archivedAt: string | null;
+}
+
+export interface ProjectDraft {
+  name: string;
+  purpose: string;
+  description?: string;
+  projectType: ProjectType;
+}
+
+export interface Project extends ProjectState {
+  id: string;
+  ownerId: string;
+  name: string;
+  purpose: string;
+  description: string | null;
+  projectType: ProjectType;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface ProjectRecord {
+  id: string;
+  ownerId: string;
+  projectId: string;
+  recordType: ProjectRecordType;
+  title: string;
+  body: string;
+  occurredAt: string;
+  createdAt: string;
+  sourceType: "manual" | "imported" | "integration" | "generated";
+  sourceReference: string | null;
+  supersedesRecordId: string | null;
+  version: number;
+}
+
+export interface Experiment {
+  id: string;
+  ownerId: string;
+  projectId: string | null;
+  title: string;
+  question: string;
+  hypothesis: string | null;
+  technologyOrApproach: string | null;
+  environment: string | null;
+  procedure: string | null;
+  result: string | null;
+  outcome: ExperimentOutcome;
+  status: ExperimentStatus;
+  conclusion: string | null;
+  lesson: string | null;
+  revisitDecision: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface ProjectSnapshot {
+  id: string;
+  ownerId: string;
+  projectId: string;
+  workingState: string;
+  notWorking: string | null;
+  currentFocus: string | null;
+  knownLimitations: string | null;
+  blockers: string | null;
+  openQuestions: string | null;
+  nextAction: string | null;
+  createdAt: string;
+  sourceRecordIds: string[];
+}
+
+export interface RepositoryReference {
+  id: string;
+  ownerId: string;
+  provider: "github" | "gitlab" | "bitbucket" | "other";
+  repositoryUrl: string;
+  providerRepositoryId: string | null;
+  displayName: string;
+  visibility: "public" | "private" | "unknown";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EvidenceReference {
+  id: string;
+  ownerId: string;
+  evidenceType:
+    | "repository"
+    | "commit"
+    | "pull_request"
+    | "issue"
+    | "document"
+    | "url"
+    | "attachment"
+    | "other";
+  uri: string;
+  label: string;
+  createdAt: string;
+}
+
+export interface ResumeBrief {
+  id: string;
+  ownerId: string;
+  projectId: string;
+  snapshotId: string | null;
+  generatedAt: string;
+  sourceCutoff: string;
+  content: string;
+  sourceRecordIds: string[];
+  generatorVersion: string;
+}
+
+export type ValidationIssue = {
+  field: string;
+  code: "required" | "too_long" | "invalid_value" | "invalid_format";
+  message: string;
+};
+
+export type ValidationResult<T> =
+  | { valid: true; value: T }
+  | { valid: false; issues: ValidationIssue[] };
+
+const PROJECT_TYPES: readonly ProjectType[] = [
+  "product",
+  "prototype",
+  "learning",
+  "contribution",
+  "experiment",
+  "other",
+];
+
+export function validateProjectDraft(input: unknown): ValidationResult<ProjectDraft> {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return {
+      valid: false,
+      issues: [{
+        field: "body",
+        code: "invalid_value",
+        message: "Request body must be an object.",
+      }],
+    };
+  }
+
+  const value = input as Record<string, unknown>;
+  const issues: ValidationIssue[] = [];
+  const name = typeof value.name === "string" ? value.name.trim() : "";
+  const purpose = typeof value.purpose === "string" ? value.purpose.trim() : "";
+  const description =
+    typeof value.description === "string" ? value.description.trim() : undefined;
+  const projectType = value.projectType;
+
+  if (!name) {
+    issues.push({
+      field: "name",
+      code: "required",
+      message: "Project name is required.",
+    });
+  } else if (name.length > 100) {
+    issues.push({
+      field: "name",
+      code: "too_long",
+      message: "Project name must be 100 characters or fewer.",
+    });
+  }
+
+  if (!purpose) {
+    issues.push({
+      field: "purpose",
+      code: "required",
+      message: "Project purpose is required.",
+    });
+  } else if (purpose.length > 500) {
+    issues.push({
+      field: "purpose",
+      code: "too_long",
+      message: "Project purpose must be 500 characters or fewer.",
+    });
+  }
+
+  if (description !== undefined && description.length > 5000) {
+    issues.push({
+      field: "description",
+      code: "too_long",
+      message: "Project description must be 5,000 characters or fewer.",
+    });
+  }
+
+  if (
+    typeof projectType !== "string" ||
+    !PROJECT_TYPES.includes(projectType as ProjectType)
+  ) {
+    issues.push({
+      field: "projectType",
+      code: "invalid_value",
+      message: "Project type is not supported.",
+    });
+  }
+
+  if (issues.length > 0) {
+    return { valid: false, issues };
+  }
+
+  return {
+    valid: true,
+    value: {
+      name,
+      purpose,
+      ...(description === undefined ? {} : { description }),
+      projectType: projectType as ProjectType,
+    },
+  };
 }
 
 export type LifecycleTransitionResult =

@@ -12,7 +12,7 @@
     "typecheck:domain": "pnpm --filter @buildtrace/domain typecheck",
     "test:domain": "pnpm --filter @buildtrace/domain test",
     "build:contracts": "pnpm --filter @buildtrace/contracts build",
-    "typecheck:contracts": "pnpm --filter @buildtrace/contracts typecheck",
+    "typecheck:contracts": "pnpm run build:domain && pnpm --filter @buildtrace/contracts typecheck",
     "build:api": "pnpm run build:domain && pnpm run build:contracts && pnpm --filter @buildtrace/api build",
     "build:web": "pnpm --filter @buildtrace/web build",
     "build:mobile": "pnpm --filter @buildtrace/mobile build",

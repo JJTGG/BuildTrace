@@ -1,4 +1,3 @@
-
 # Data Model and API Contract
 
 > **Status:** Conceptual schema and proposed API.
@@ -33,13 +32,22 @@ Candidate fields:
 | `purpose` | Why the project exists |
 | `description` | Additional context |
 | `project_type` | Product, prototype, learning exercise, contribution, experiment or other |
-| `status` | Idea, Active, Paused, Archived, Completed or validated alternative |
+| `lifecycle_status` | Idea, Active, Paused, Completed or Abandoned |
 | `created_at` | Server creation timestamp |
 | `updated_at` | Last canonical metadata update |
 | `version` | Optimistic-concurrency version |
-| `archived_at` | When archive state was applied, if applicable |
+| `archived_at` | Independent archive marker; null means not archived |
 
 The UI may show a calculated last-activity value. Do not rely on a mutable client clock as the authoritative ordering source.
+
+Lifecycle and archive invariants:
+
+- `lifecycle_status` is required and changes only through an explicit validated transition.
+- `archived_at` is nullable and independent of lifecycle status.
+- A status-change event records the previous status, new status, occurrence time and actor.
+- Archive/restore events are separate from status-change events.
+- A project may be both Completed/Abandoned and archived; neither dimension overwrites the other.
+- Development stage belongs to dated project-state snapshots, not the lifecycle column.
 
 ### Repository
 
@@ -198,7 +206,13 @@ This is a conceptual ER model. The final relational schema should be normalized 
 - A normal project edit updates the current project representation, not the historical events that explain earlier decisions.
 - Material corrections to history should create a correction or superseding record with a link to the earlier record.
 - Deleting a project should not cascade-delete all history without an explicit, confirmed user deletion workflow.
-- Archive is a lifecycle state, not a deletion operation.
+- Lifecycle status and archive state are independent. Lifecycle status is one of `Idea`, `Active`, `Paused`, `Completed` or `Abandoned`; archive state is represented separately by `archived_at`.
+- Archiving sets `archived_at` and emits an archive history event; it does not alter `lifecycle_status`.
+- Restoring clears `archived_at` and emits a restore history event; it does not alter `lifecycle_status`.
+- Completed and Abandoned projects may be archived or left unarchived.
+- Development stage is descriptive, not a lifecycle enum. Store it in a dated snapshot or explicit dated record; never infer it from commit activity or inactivity.
+- Lifecycle transitions are explicit user actions recorded in project history. Paused may return to Active. Completed or Abandoned may return to Active only through an explicit reopening action. No transition occurs automatically due to elapsed time, archive state or repository activity.
+- Archive and restore are not deletion operations. Permanent deletion is a separate, explicit account/data-deletion workflow.
 - A Resume Brief must retain the source cutoff and source-record references used to create it.
 - Imported metadata must be labelled as imported; it must not be presented as a human-authored decision.
 
@@ -221,6 +235,9 @@ This is a conceptual ER model. The final relational schema should be normalized 
 | `POST /v1/projects` | Create a project |
 | `GET /v1/projects/:id` | Retrieve a project |
 | `PATCH /v1/projects/:id` | Update project metadata with version checking |
+| `POST /v1/projects/:id/status-transitions` | Apply an explicit, validated lifecycle transition |
+| `POST /v1/projects/:id/archive` | Archive without changing lifecycle status |
+| `POST /v1/projects/:id/restore` | Restore without changing lifecycle status |
 | `GET /v1/projects/:id/timeline` | Retrieve paginated project history |
 | `POST /v1/projects/:id/records` | Create a project record |
 | `POST /v1/experiments` | Create a standalone or project-linked experiment |
@@ -292,6 +309,7 @@ Responses should include a request/correlation ID, but must not expose secrets o
 ## 10. Schema questions to resolve
 
 - Whether projects can be shared in a later release and how ownership changes.
+- Whether the initial lifecycle vocabulary needs revision after usability testing; do not merge lifecycle, development stage and archive state.
 - Whether experiments should have their own table or share common fields with timeline records.
 - Which historical fields are editable and which require correction records.
 - How attachments are retained and deleted.

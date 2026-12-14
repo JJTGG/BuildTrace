@@ -5,6 +5,7 @@ import {
   restoreProject,
   transitionProject,
   validateLifecycleTransition,
+  validateProjectDraft,
 } from "../dist/index.js";
 
 test("lifecycle transitions follow the explicit transition graph", () => {
@@ -69,4 +70,46 @@ test("archive and restore reject invalid state changes", () => {
     () => restoreProject({ lifecycleStatus: "active", archivedAt: null }),
     /not archived/,
   );
+});
+
+test("project draft validation trims accepted values", () => {
+  const result = validateProjectDraft({
+    name: "  BuildTrace  ",
+    purpose: "  Preserve project context  ",
+    description: "  First release  ",
+    projectType: "product",
+  });
+
+  assert.equal(result.valid, true);
+  if (result.valid) {
+    assert.equal(result.value.name, "BuildTrace");
+    assert.equal(result.value.purpose, "Preserve project context");
+    assert.equal(result.value.description, "First release");
+  }
+});
+
+test("project draft validation rejects missing and oversized fields", () => {
+  const result = validateProjectDraft({
+    name: " ",
+    purpose: "x".repeat(501),
+    description: "x".repeat(5001),
+    projectType: "invalid",
+  });
+
+  assert.equal(result.valid, false);
+  if (!result.valid) {
+    assert.deepEqual(
+      result.issues.map((issue) => issue.field),
+      ["name", "purpose", "description", "projectType"],
+    );
+  }
+});
+
+test("project draft validation rejects non-object input", () => {
+  const result = validateProjectDraft(null);
+
+  assert.equal(result.valid, false);
+  if (!result.valid) {
+    assert.equal(result.issues[0].field, "body");
+  }
 });

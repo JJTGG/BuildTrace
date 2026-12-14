@@ -242,6 +242,10 @@ importers:
         version: 6.0.3
 
   packages/contracts:
+    dependencies:
+      '@buildtrace/domain':
+        specifier: workspace:*
+        version: link:../domain
     devDependencies:
       typescript:
         specifier: 6.0.3

@@ -1,7 +1,7 @@
 # BuildTrace — Product Requirements Document
 
 > **Status:** Product direction approved; detailed requirements remain subject to validation.
-> **Implementation status:** Not started.
+> **Implementation status:** Shared domain foundation started; application workflows are not yet implemented.
 > **Product name:** BuildTrace is the current project name.
 > **Platforms:** Web, native Android and native iOS.
 > **Funding:** Free and open source, supported by voluntary donations.

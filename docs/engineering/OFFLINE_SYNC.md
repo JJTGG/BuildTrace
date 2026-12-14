@@ -1,4 +1,3 @@
-
 # Offline Synchronization and Conflict Resolution Specification
 
 > **Status:** Proposed V1 technical specification for Phase 0 validation.
@@ -210,7 +209,7 @@ Synchronized deletion uses tombstones so other devices learn that an item was re
 - Clients must not resurrect a tombstoned object by replaying an old create.
 - Tombstones remain long enough to cover supported offline periods and resynchronization.
 - A full account deletion follows a separate purge/backup-retention process.
-- Archive is not deletion. Archive/restore is a project lifecycle transition that preserves all records.
+- Archive is not deletion and is not a lifecycle status transition. Archive/restore changes only the independent archive marker, preserves the project's lifecycle status, and emits its own historical event.
 
 The exact tombstone retention period must be decided with the backup and deletion policy before public beta.
 

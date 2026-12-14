@@ -115,14 +115,16 @@ test("project draft validation rejects non-object input", () => {
 });
 
 test("reopening completed or abandoned projects requires confirmation", () => {
-  const completed = { lifecycleStatus: "completed", archivedAt: null };
-  const reopened = transitionProject(completed, "active", {
-    reopenConfirmed: true,
-  });
+  for (const lifecycleStatus of ["completed", "abandoned"]) {
+    const project = { lifecycleStatus, archivedAt: null };
+    const reopened = transitionProject(project, "active", {
+      reopenConfirmed: true,
+    });
 
-  assert.throws(
-    () => transitionProject(completed, "active"),
-    /requires explicit confirmation/,
-  );
-  assert.equal(reopened.lifecycleStatus, "active");
+    assert.throws(
+      () => transitionProject(project, "active"),
+      /requires explicit confirmation/,
+    );
+    assert.equal(reopened.lifecycleStatus, "active");
+  }
 });

@@ -107,7 +107,7 @@ Priority definitions:
 ### 8.2 Project Vault — P0
 
 - Create, view, edit and search projects.
-- Store a project's name, purpose, description, type, status and last-known activity.
+- Store a project's name, purpose, description, type, lifecycle status, independent archive state and last-known activity.
 - Filter projects by lifecycle status, archive state and project type; archive filtering is independent of lifecycle filtering.
 - Support projects with zero, one or multiple repository associations.
 - Distinguish a project from a standalone experiment.
@@ -216,7 +216,7 @@ Web, Android and iOS are first-class product modes.
 
 1. Record the last-known project state.
 2. Identify blockers and open questions.
-3. Archive or pause the project.
+3. Set the lifecycle status to Paused when work is intentionally stopped; archive the project separately only when it should also be placed in the archive.
 4. Later, open its Resume Brief and inspect linked source records.
 5. Verify the current repository state before acting on old recommendations.
 

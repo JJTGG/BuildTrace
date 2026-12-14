@@ -9,7 +9,7 @@ Phase 0 is the first six development days in the current 70–90 day delivery wi
 ## 1. Product workflow validation
 
 - [x] Reconstruct the history of an active project using its README, repository history, issues and personal notes (BuildTrace).
-- [ ] Reconstruct a paused or abandoned project.
+- [x] Reconstruct a project with an explicitly recorded paused state (Inalpha Quant Framework, historical cutoff 6 November 2026).
 - [x] Reconstruct an experiment that has no associated repository (EXP-ID-001 / B-001; reconstructed from the available research record, not a repository).
 - [ ] Test whether the Project Vault, Timeline, Experiment Log and Resume Brief capture enough context to continue work.
 - [ ] Identify unnecessary fields or capture friction.
@@ -19,8 +19,9 @@ Phase 0 is the first six development days in the current 70–90 day delivery wi
 
 - **BuildTrace — active-project reconstruction:** completed. Repository history and project documentation were reconstructed. The exercise identified the need to distinguish lifecycle status, development stage and archive state; to retain dated evidence and its expiry; and to avoid interpreting commit gaps as proof of inactivity.
 - **Meayu — incomplete/unknown lifecycle reconstruction:** repository and implementation history were reconstructed. The checked-in code demonstrated a partial creator workflow, while the README described a broader intended MVP. Current lifecycle state and current production health were not established. Meayu therefore does not satisfy the paused/abandoned-project test.
+- **Inalpha Quant Framework — paused-state reconstruction:** the user explicitly stated on 6 November 2026, “I never abandoned it. I just paused activities on it due to insufficient info.” The pause concerned insufficient evidence and a sufficiently defined accounting contract for search-level trial accounting (including search history, candidate proposals, evaluation attempts, evidence and statistical eligibility). The latest recorded state at that cutoff included an agreed contract direction, but final examples/tests/PR were incomplete and issue #225 remained open. This is a valid historical Paused case. Later Testing Ground architecture work exists, but it must not be silently treated as proof that the original Inalpha collaboration resumed or that its current lifecycle status is known.
 - **EXP-ID-001 / B-001 — repo-less experiment reconstruction:** completed as a record reconstruction from the available research history. The identity-verification result remains inconclusive; behavioural observations are not proof of identity. This was not a fresh execution or independent replication.
-- **Paused/Abandoned test:** still open. A project with an explicitly evidenced Paused or Abandoned status is required. Do not classify Meayu or any other project from inactivity alone.
+- **Paused-state test:** historical reconstruction completed using Inalpha's explicit user-stated pause and its recorded blocker. Current Inalpha lifecycle status remains unverified. An explicitly Abandoned project has not been tested; this is not required to validate the separate Abandoned lifecycle value, but should be covered before treating the lifecycle vocabulary as fully user-tested. Do not classify projects from inactivity alone.
 - **End-to-end user workflow test:** still open. Reconstruction exercises do not prove that a user can capture, retrieve and resume context through a functioning BuildTrace application.
 
 **Evidence to retain:** sample project histories, workflow findings, unresolved product questions and any changes required to the V1 scope.

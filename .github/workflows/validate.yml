@@ -9,6 +9,10 @@ on:
       - validation/phase-0-workspace-spike
   workflow_dispatch:
 
+concurrency:
+  group: buildtrace-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

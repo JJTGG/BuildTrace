@@ -2,18 +2,26 @@
 
 **Purpose:** prove the assumptions that could cause expensive rework before full implementation begins.
 
-**Status:** In progress. Workspace compatibility, production builds and Android/iOS Simulator runtime smoke tests have passed. Product workflow, authentication, offline synchronization, data-layer, deployment and licensing validation remain outstanding.
+**Status:** In progress. Workspace compatibility, production builds and Android/iOS Simulator runtime smoke tests have passed. Two reconstruction exercises and one repo-less experiment reconstruction have been recorded, but the explicit Paused/Abandoned case and end-to-end in-product workflow remain open. Authentication, offline synchronization, data-layer, deployment and licensing validation remain outstanding.
 
 Phase 0 is the first six development days in the current 70–90 day delivery window. The working estimate is 80 development days. If 80 days proves insufficient, the schedule may extend toward 90; validation, data integrity, security and native-platform support must not be weakened to preserve the shorter estimate.
 
 ## 1. Product workflow validation
 
-- [ ] Reconstruct the history of an active project using its README, repository history, issues and personal notes.
+- [x] Reconstruct the history of an active project using its README, repository history, issues and personal notes (BuildTrace).
 - [ ] Reconstruct a paused or abandoned project.
-- [ ] Reconstruct an experiment that has no associated repository.
+- [x] Reconstruct an experiment that has no associated repository (EXP-ID-001 / B-001; reconstructed from the available research record, not a repository).
 - [ ] Test whether the Project Vault, Timeline, Experiment Log and Resume Brief capture enough context to continue work.
 - [ ] Identify unnecessary fields or capture friction.
 - [ ] Confirm that BuildTrace remains a project-memory tool, not a general task manager.
+
+**Reconstruction results recorded in Phase 0 (14 December 2026)**
+
+- **BuildTrace — active-project reconstruction:** completed. Repository history and project documentation were reconstructed. The exercise identified the need to distinguish lifecycle status, development stage and archive state; to retain dated evidence and its expiry; and to avoid interpreting commit gaps as proof of inactivity.
+- **Meayu — incomplete/unknown lifecycle reconstruction:** repository and implementation history were reconstructed. The checked-in code demonstrated a partial creator workflow, while the README described a broader intended MVP. Current lifecycle state and current production health were not established. Meayu therefore does not satisfy the paused/abandoned-project test.
+- **EXP-ID-001 / B-001 — repo-less experiment reconstruction:** completed as a record reconstruction from the available research history. The identity-verification result remains inconclusive; behavioural observations are not proof of identity. This was not a fresh execution or independent replication.
+- **Paused/Abandoned test:** still open. A project with an explicitly evidenced Paused or Abandoned status is required. Do not classify Meayu or any other project from inactivity alone.
+- **End-to-end user workflow test:** still open. Reconstruction exercises do not prove that a user can capture, retrieve and resume context through a functioning BuildTrace application.
 
 **Evidence to retain:** sample project histories, workflow findings, unresolved product questions and any changes required to the V1 scope.
 
@@ -55,7 +63,7 @@ React Native was upgraded from `0.88.0` to `0.88.2`. The pnpm lockfile was regen
 
 **Workspace and native validation**
 
-Workflow run: [Workspace Validation — Run #27](https://github.com/JJTGG/BuildTrace/actions/runs/48308531463)
+Workflow run: [Workspace Validation — Run #29](https://github.com/JJTGG/BuildTrace/actions/runs/48448444340)
 
 Validated operations:
 
@@ -167,10 +175,10 @@ iOS:
 These results establish the current CI and simulator testing paths. They do not establish physical-device compatibility, store readiness or complete native application functionality.
 
 **Evidence links:**
-- [Workspace Validation — Run #27](https://github.com/JJTGG/BuildTrace/actions/runs/48308531463)
-- Android runtime diagnostics: artifact `16287713582`.
-- iOS native build logs: artifact `16290156272`.
-- iOS Simulator diagnostics: artifact `16290327225`.
+- [Workspace Validation — Run #29](https://github.com/JJTGG/BuildTrace/actions/runs/48448444340)
+- Android runtime diagnostics: artifact `16354684149`.
+- iOS native build logs: artifact `16357081399`.
+- iOS Simulator diagnostics: artifact `16357289620`.
 
 The diagnostic artifacts have one-day retention. The workflow run remains the primary validation reference.
 

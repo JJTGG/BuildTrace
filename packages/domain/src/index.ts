@@ -309,6 +309,7 @@ export function validateLifecycleTransition(
 export function transitionProject(
   project: ProjectState,
   nextStatus: LifecycleStatus,
+  options: { reopenConfirmed?: boolean } = {},
 ): ProjectState {
   const result = validateLifecycleTransition(
     project.lifecycleStatus,
@@ -321,6 +322,10 @@ export function transitionProject(
         ? "Project already has the requested lifecycle status."
         : `Lifecycle transition from ${result.previousStatus} to ${result.nextStatus} is not allowed.`,
     );
+  }
+
+  if (result.requiresReopenConfirmation && options.reopenConfirmed !== true) {
+    throw new Error("Reopening a completed or abandoned project requires explicit confirmation.");
   }
 
   return {

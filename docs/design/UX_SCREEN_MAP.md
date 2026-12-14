@@ -38,10 +38,12 @@ The public landing page is separate from the authenticated workspace. Do not pla
 BuildTrace
 ├── Vault
 │   ├── All projects
+│   ├── Idea
 │   ├── Active
 │   ├── Paused
-│   ├── Archived
-│   └── Completed
+│   ├── Completed
+│   ├── Abandoned
+│   └── Archive filter (independent)
 ├── Experiments
 │   ├── All experiments
 │   ├── Standalone experiments
@@ -242,7 +244,8 @@ The record type determines optional fields or prompts. Timeline records are atta
 │ Search projects...             │
 │                                │
 │ Your projects          [+ New] │
-│ [All] [Idea] [Active] [Paused] │\n│ [Completed] [Abandoned] [Archived] │
+│ [All] [Idea] [Active] [Paused] │
+│ [Completed] [Abandoned] [Archived] │
 │                                │
 │ Project A                 >    │
 │ Purpose in one line            │

@@ -1,11 +1,29 @@
-
 # BuildTrace
 
 **Preserve the context behind the code.**
 
-BuildTrace is an open-source, offline-first project memory and continuity platform for developers. It helps builders preserve project history, experiments, decisions, blockers, evidence and resume context so work can be understood and continued after interruptions.
+BuildTrace is a planned open-source, offline-first project memory and continuity platform for developers. It helps builders preserve project history, experiments, decisions, blockers, evidence and resume context so work can be understood and continued after interruptions.
 
-> **Project status:** Pre-implementation. Phase 0 product and technical validation is the next milestone. BuildTrace is not yet a usable application.
+> **Project status:** Phase 0 validation in progress. The default branch is documentation-first; a separate technical validation branch has passed cross-platform compatibility checks. BuildTrace is not yet a usable application.
+
+## Validation evidence
+
+[Workspace Validation run 49184952258](https://github.com/JJTGG/BuildTrace/actions/runs/49184952258) passed at commit `ac3801e` on `validation/phase-0-workspace-spike`. Its successful jobs included shared-domain invariant tests, web/API production builds, native bundle generation, Android Release APK compilation and emulator launch, and iOS Simulator Release compilation and launch.
+
+This proves a compatibility spike, not completion of the project vault, authentication, offline synchronization, data layer, or deployment. Licensing and end-to-end product validation remain outstanding.
+
+```mermaid
+flowchart LR
+    W[Web app] --> C[Shared contracts]
+    M[Native apps] --> C
+    A[API] --> C
+    W --> L[Planned local persistence]
+    M --> L
+    L --> S[Planned sync]
+    S --> A
+```
+
+Web, API and native workspace validation is demonstrated on the spike branch. Local persistence and synchronization are target capabilities, not a verified end-to-end feature.
 
 ## The problem
 
@@ -72,7 +90,7 @@ The hosting direction is Render for temporary staging and previews, with NEXVARI
 
 ## Development status
 
-The immediate work is Phase 0:
+Phase 0 work includes the following remaining or partially validated areas:
 
 1. Validate the core capture-to-resume workflow with realistic project histories.
 2. Prove the web, native and API stack can coexist in the planned workspace.
